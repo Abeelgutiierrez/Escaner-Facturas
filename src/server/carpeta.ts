@@ -65,9 +65,14 @@ export function finalizarTrimestre(id: number, nombre: string): Trimestre {
 
   const raiz = path.join(carpetaDatos(), "trimestres");
   fs.mkdirSync(raiz, { recursive: true });
-  let carpeta = nombreSeguro(t.nombre);
-  if (fs.existsSync(rutaTrimestre(carpeta)))
-    carpeta = `${carpeta} (${t.numero}T ${t.anio})`;
+  // Sin distinguir mayúsculas, como Windows y macOS, donde acabarán las carpetas.
+  const ocupadas = new Set(fs.readdirSync(raiz).map((c) => c.toLowerCase()));
+  const nombre = nombreSeguro(t.nombre);
+  let carpeta = nombre;
+  if (ocupadas.has(carpeta.toLowerCase()))
+    carpeta = `${nombre} (${t.numero}T ${t.anio})`;
+  for (let n = 2; ocupadas.has(carpeta.toLowerCase()); n++)
+    carpeta = `${nombre} (${n})`;
   const temporal = path.join(raiz, `.preparando-${id}`);
   fs.rmSync(temporal, { recursive: true, force: true });
   try {
