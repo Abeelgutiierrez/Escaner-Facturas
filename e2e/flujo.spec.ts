@@ -123,12 +123,21 @@ test("el negocio de ejemplo enseña la aplicación llena y se borra", async ({
   await expect(page.getByText("Faltan 4 facturas por comprobar")).toBeVisible();
   await accesible(page);
   await foto(page, "33-registro");
+  // Lleno de facturas, también cabe en un móvil estrecho.
+  const medida = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await sinDesborde(page);
+  await page.goto("/");
+  await sinDesborde(page);
+  await page.goto("/registro");
+  await page.setViewportSize(medida);
   await page.getByRole("tab", { name: /Gastos/ }).click();
   await page.getByLabel("Buscar factura").fill("coworking");
   await expect(page.getByRole("tabpanel").getByRole("row")).toHaveCount(3);
   await page
-    .getByLabel("Ver otro trimestre")
-    .selectOption({ label: "Tercer trimestre 2026" });
+    .getByRole("navigation", { name: "Trimestres" })
+    .getByRole("link", { name: /3T 2026/ })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Tercer trimestre 2026" }),
   ).toBeVisible();
@@ -400,8 +409,9 @@ test("en el móvil todo cabe y se puede hacer una foto", async ({ browser }) => 
 
   await page.goto("/registro");
   await page
-    .getByLabel("Ver otro trimestre")
-    .selectOption({ label: "Primer trimestre 2026" });
+    .getByRole("navigation", { name: "Trimestres" })
+    .getByRole("link", { name: /1T 2026/ })
+    .click();
   await expect(page.getByText("Trimestre finalizado")).toBeVisible();
   await sinDesborde(page);
   await accesible(page);
@@ -419,6 +429,7 @@ test("en el móvil todo cabe y se puede hacer una foto", async ({ browser }) => 
   await foto(page, "24-movil-factura");
   // En un móvil pequeño, los datos se ven enteros sin tapar ni desplazar.
   await page.setViewportSize({ width: 375, height: 667 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   const abajo = await page
     .locator(".destino")
     .evaluate((e) => e.getBoundingClientRect().bottom);

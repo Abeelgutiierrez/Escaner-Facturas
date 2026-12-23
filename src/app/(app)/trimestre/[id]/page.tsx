@@ -5,11 +5,11 @@ import { notFound } from "next/navigation";
 import { AccionTrimestre } from "@/components/cerrar-trimestre";
 import { Libro } from "@/components/libro";
 import { NuevoTrimestre } from "@/components/nuevo-trimestre";
-import { OtroTrimestre } from "@/components/otro-trimestre";
+import { Talonario } from "@/components/talonario";
 import { CuentaIva } from "@/components/tira";
 import { euros } from "@/domain/dinero";
 import { totales } from "@/domain/libro";
-import { cuenta303, hoyEnMadrid, plazo303 } from "@/domain/trimestre";
+import { codigo, cuenta303, hoyEnMadrid, plazo303 } from "@/domain/trimestre";
 import { nombreExcel } from "@/server/carpeta";
 import { facturasDe } from "@/server/facturas";
 import { exigirSesion } from "@/server/sesion";
@@ -50,19 +50,24 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
         <div className="ancho">
           <div className="franja-titulo">
             <h1>{t.nombre}</h1>
-            {trimestres.length > 1 && (
-              <OtroTrimestre
-                trimestres={trimestres
-                  .filter((x) => x.id !== t.id)
-                  .map(({ id, nombre }) => ({ id, nombre }))}
-              />
-            )}
+            {cerrado && <span className="sello">Finalizado</span>}
           </div>
           <CuentaIva cobrado={repercutido} pagado={soportado} />
           <p className="plazo">
             Modelo 303: se presenta {plazo303(t)}.
             {!cerrado && <b> {cuenta303(t, hoyEnMadrid())}.</b>}
           </p>
+          {trimestres.length > 1 && (
+            <Talonario
+              actual={t.id}
+              trimestres={trimestres.map((x) => ({
+                id: x.id,
+                codigo: codigo(x),
+                nombre: x.nombre,
+                resultado: totales(facturasDe(x.id)).resultado,
+              }))}
+            />
+          )}
         </div>
       </section>
 

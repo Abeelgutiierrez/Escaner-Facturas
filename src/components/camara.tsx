@@ -98,14 +98,16 @@ function Visor({ alHacer }: { alHacer: (foto: File) => void }) {
     </p>
   ) : (
     <>
-      <video
-        ref={video}
-        className="visor"
-        autoPlay
-        playsInline
-        muted
-        onLoadedData={() => setLista(true)}
-      />
+      <div className="encuadre">
+        <video
+          ref={video}
+          className="visor"
+          autoPlay
+          playsInline
+          muted
+          onLoadedData={() => setLista(true)}
+        />
+      </div>
       <p className="nota">Que ocupe toda la imagen, con luz y sin moverla.</p>
       <button
         type="button"

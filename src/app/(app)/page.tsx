@@ -1,4 +1,5 @@
 import { ArrowRight, CircleCheck } from "lucide-react";
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { Maquina } from "@/components/maquina";
 import { NuevoTrimestre } from "@/components/nuevo-trimestre";
@@ -166,15 +167,18 @@ function TicketSalida({ f }: { f?: Factura }) {
 function Pendiente({ f }: { f: Factura }) {
   const { datos: d } = f;
   const foto = f.archivo && f.mime?.startsWith("image/");
+  // El mismo nombre en su pantalla: la factura viaja de un sitio al otro.
   const papel = (
-    <span className="papel-foto" aria-hidden>
-      {foto ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={`/api/facturas/${f.id}/documento`} alt="" loading="lazy" />
-      ) : (
-        <i className="factura-dibujo" />
-      )}
-    </span>
+    <ViewTransition name={`factura-${f.id}`} share="factura" default="none">
+      <span className="papel-foto" aria-hidden>
+        {foto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/api/facturas/${f.id}/documento`} alt="" loading="lazy" />
+        ) : (
+          <i className="factura-dibujo" />
+        )}
+      </span>
+    </ViewTransition>
   );
   if (f.estado === "leyendo")
     return (

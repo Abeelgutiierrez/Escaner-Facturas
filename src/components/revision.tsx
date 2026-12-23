@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode, useRef } from "react";
 import {
   cuotaDe,
   euros,
@@ -100,6 +100,7 @@ export function Revision({
   siguiente: string | null;
 }) {
   const router = useRouter();
+  const formulario = useRef<HTMLFormElement>(null);
   const [t, setT] = useState(() => aTexto(inicial));
   const [elegido, setElegido] = useState<number | null>(null);
   const [tocados, setTocados] = useState<Set<Campo>>(new Set());
@@ -197,7 +198,15 @@ export function Revision({
   };
   const guardar = async (aceptarDuplicada = false) => {
     setIntentado(true);
-    if (errores.length) setEditando(true);
+    if (errores.length) {
+      setEditando(true);
+      // Lleva al primer dato que falta.
+      setTimeout(() =>
+        formulario.current
+          ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+          ?.focus(),
+      );
+    }
     if (errores.length || [t.recargo, t.retencion, t.total].some(mal)) {
       setError(
         errores.length
@@ -266,6 +275,7 @@ export function Revision({
   ];
   return (
     <form
+      ref={formulario}
       className={`revision ${sellada ? "sellada" : ""}`}
       noValidate
       onSubmit={(e) => {

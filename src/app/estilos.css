@@ -81,6 +81,12 @@ select {
 button {
   cursor: pointer;
 }
+a,
+button,
+label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgb(46 123 255 / 25%);
+}
 button:disabled {
   cursor: default;
   opacity: 0.55;
@@ -311,8 +317,15 @@ code {
 }
 .barra nav a[aria-current] {
   color: #fff;
-  box-shadow: inset 0 -3px var(--x);
-  border-radius: 0;
+}
+.barra nav a {
+  position: relative;
+}
+.barra nav a i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--x);
 }
 .demo {
   display: flex;
@@ -441,6 +454,74 @@ code {
   color: var(--claro);
   font-weight: 500;
 }
+.cifra i {
+  position: relative;
+  display: inline-block;
+  font-style: normal;
+  white-space: pre;
+}
+.cifra i::after {
+  content: attr(data-c);
+}
+.cifra .rueda {
+  clip-path: inset(0 -0.08em);
+}
+.cifra .rueda::after {
+  visibility: hidden;
+}
+.cifra .rueda::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateY(calc(var(--n) * -10%));
+}
+.franja .sello {
+  border-color: var(--x);
+  color: var(--x);
+  font-size: 19px;
+}
+/* Matrices de talonario que asoman por el borde de la página. */
+.franja:has(.talonario) {
+  padding-bottom: 0;
+}
+.talonario {
+  display: flex;
+  gap: 10px;
+  margin: 22px -24px 0;
+  padding: 16px 24px 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.talonario a {
+  flex: none;
+  display: grid;
+  min-width: 158px;
+  padding: 16px 18px 24px;
+  background:
+    radial-gradient(circle at 50% 0, var(--negro) 3.5px, #0000 4px) 0 0 / 14px
+      8px repeat-x,
+    var(--hoja);
+  color: var(--tinta);
+  line-height: 1.35;
+  text-decoration: none;
+  transform: translateY(12px);
+}
+.talonario a[aria-current] {
+  background-color: var(--x);
+  transform: none;
+}
+.talonario a:focus-visible {
+  outline-color: var(--tinta);
+  outline-offset: -5px;
+}
+.talonario span {
+  font: 600 19px/1.4 var(--titulares);
+  letter-spacing: -0.04em;
+}
+.talonario small {
+  font-size: 14px;
+}
 .plazo {
   margin-top: 30px;
   color: var(--claro);
@@ -474,6 +555,7 @@ code {
 }
 .pagina > section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .titulo-seccion {
@@ -646,7 +728,7 @@ code {
 .maquina .ticket {
   display: grid;
   gap: 0.35em;
-  padding: 1.5em 1.4em 1.3em;
+  padding: 1.5em 1.4em 2.9em;
   background: var(--hoja);
   line-height: 1.35;
 }
@@ -718,6 +800,7 @@ code {
 }
 .papel b,
 .papel small {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -752,7 +835,28 @@ code {
   );
   pointer-events: none;
 }
+.encuadre {
+  position: relative;
+}
+.encuadre::after {
+  --e: #fff 0 0;
+  content: "";
+  position: absolute;
+  inset: 7% 9%;
+  background:
+    linear-gradient(var(--e)) 0 0 / 38px 5px,
+    linear-gradient(var(--e)) 0 0 / 5px 38px,
+    linear-gradient(var(--e)) 100% 0 / 38px 5px,
+    linear-gradient(var(--e)) 100% 0 / 5px 38px,
+    linear-gradient(var(--e)) 0 100% / 38px 5px,
+    linear-gradient(var(--e)) 0 100% / 5px 38px,
+    linear-gradient(var(--e)) 100% 100% / 38px 5px,
+    linear-gradient(var(--e)) 100% 100% / 5px 38px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
 .visor {
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 3;
   max-height: calc(100dvh - 300px);
@@ -996,11 +1100,25 @@ code {
   padding-top: 24px;
   border-top: 3px solid var(--tinta);
 }
-.otro-trimestre {
-  width: auto;
-  border-color: #5b5f69;
-  background: var(--negro);
-  color: #fff;
+/* ── Ajustes: el nombre a un lado y lo suyo al otro */
+.ajustes > section {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 14px 40px;
+  padding-top: 22px;
+  border-top: 3px solid var(--tinta);
+}
+.ajustes > section > div {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-width: 640px;
+  padding-bottom: 18px;
+}
+.ajustes section form {
+  width: 100%;
+}
+.ajustes code {
+  background: var(--hilo);
 }
 
 /* ── Formularios */
@@ -1418,8 +1536,14 @@ input[aria-invalid="true"] {
   overflow-wrap: anywhere;
 }
 
+/* Al ir a un campo, que no quede debajo de la barra de guardar. */
+.revision :is(input, select) {
+  scroll-margin-block: 24px 170px;
+}
+
 /* ── Diálogos */
 .dialogo {
+  overscroll-behavior: contain;
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 0;
@@ -1560,6 +1684,21 @@ input[aria-invalid="true"] {
   }
 }
 @media (max-width: 760px) {
+  .ancho.pagina:has(.mesa) {
+    gap: 20px;
+    padding-top: 16px;
+  }
+  .ajustes > section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .talonario {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+  .talonario a {
+    min-width: 136px;
+    padding-inline: 14px;
+  }
   .solo-movil {
     display: inline-flex !important;
   }
@@ -1668,13 +1807,13 @@ input[aria-invalid="true"] {
     color: var(--tinta);
   }
   .escena {
-    height: 368px;
+    height: 386px;
   }
   .maquina {
     font-size: 10.5px;
   }
   .pendientes {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px 16px;
   }
   .papel {
@@ -1757,6 +1896,12 @@ input[aria-invalid="true"] {
 
 /* ── Movimiento: solo cuando enseña qué ha cambiado */
 @media (prefers-reduced-motion: no-preference) {
+  .cifra .rueda::before {
+    animation: rueda 0.8s calc(var(--i) * 55ms) var(--sale) backwards;
+  }
+  .franja .sello {
+    animation: golpe 0.25s 0.35s var(--sale) backwards;
+  }
   .boton {
     transition:
       transform 0.12s var(--sale),
@@ -1844,6 +1989,58 @@ input[aria-invalid="true"] {
   }
   .guardado li:hover .carpeta b {
     transform: skewX(-12deg) scaleY(0.92);
+  }
+}
+/* ── De una pantalla a otra */
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.16s;
+}
+::view-transition-group(.raya) {
+  animation-duration: 0.26s;
+  animation-timing-function: var(--sale);
+}
+::view-transition-group(.factura) {
+  z-index: 1;
+  animation-duration: 0.42s;
+  animation-timing-function: var(--mueve);
+}
+::view-transition-old(.factura),
+::view-transition-new(.factura) {
+  height: 100%;
+  overflow: clip;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+::view-transition-new(.papel-entra) {
+  animation: papel-entra 0.4s var(--sale) both;
+}
+::view-transition-old(.papel-sale) {
+  animation: papel-sale 0.22s var(--sale) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+@keyframes papel-entra {
+  from {
+    opacity: 0;
+    transform: translateY(70px) rotate(2deg);
+  }
+}
+@keyframes papel-sale {
+  to {
+    opacity: 0;
+    transform: translateY(-50px) rotate(-2deg);
+  }
+}
+@keyframes rueda {
+  from {
+    transform: none;
   }
 }
 @keyframes cae {

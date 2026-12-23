@@ -1,5 +1,6 @@
 import { ArrowLeft, CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Documento } from "@/components/documento";
@@ -69,12 +70,21 @@ export default async function PaginaFactura({
       </h1>
       <div className={f.archivo ? "mesa" : "mesa sola"}>
         {f.archivo && (
-          <Documento
-            id={f.id}
-            mime={f.mime!}
-            nombre={f.archivoNombre!}
-            leyendo={f.estado === "leyendo"}
-          />
+          <ViewTransition
+            key={f.id}
+            name={`factura-${f.id}`}
+            share="factura"
+            enter="papel-entra"
+            exit="papel-sale"
+            default="none"
+          >
+            <Documento
+              id={f.id}
+              mime={f.mime!}
+              nombre={f.archivoNombre!}
+              leyendo={f.estado === "leyendo"}
+            />
+          </ViewTransition>
         )}
         <div className="hoja dientes">
           {f.estado === "leyendo" ? (

@@ -1,3 +1,4 @@
+import { Cifra } from "./cifra";
 import { euros } from "@/domain/dinero";
 
 /**
@@ -30,7 +31,9 @@ export function CuentaIva({
       <dl>
         <div className="igual">
           <dt>{favor ? "A tu favor en Hacienda" : "A pagar a Hacienda"}</dt>
-          <dd>{euros(Math.abs(resultado))}</dd>
+          <dd>
+            <Cifra texto={euros(Math.abs(resultado))} />
+          </dd>
         </div>
         <div className="cobrado">
           <dt>IVA que has cobrado</dt>

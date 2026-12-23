@@ -14,56 +14,64 @@ export default async function Ajustes() {
   const negocio = await exigirSesion();
   const [ultima] = listarCopias();
   return (
-    <div className="ancho pagina estrecha">
+    <div className="ancho pagina ajustes">
       <h1>Ajustes</h1>
-      <section className="hoja">
+      <section>
         <h2>Tu negocio</h2>
-        <FormularioNegocio negocio={negocio} />
+        <div>
+          <FormularioNegocio negocio={negocio} />
+        </div>{" "}
       </section>
-      <section className="hoja">
+      <section>
         <h2>Lectura de facturas</h2>
-        {lectorActivo() === "ia" ? (
-          <p>
-            <b>Con IA.</b> Cada factura se envía a Claude, la IA de Anthropic,
-            para leer sus datos. Si no responde, se lee en este servidor.
-          </p>
-        ) : (
-          <>
+        <div>
+          {lectorActivo() === "ia" ? (
             <p>
-              <b>Gratuita, en este servidor.</b> Tus facturas no se envían a
-              ningún sitio y leerlas no cuesta nada. Va muy bien con los PDF y
-              las fotos nítidas; lo que no lee con seguridad te lo marca.
+              <b>Con IA.</b> Cada factura se envía a Claude, la IA de Anthropic,
+              para leer sus datos. Si no responde, se lee en este servidor.
             </p>
-            <p className="nota">
-              Con una clave de Anthropic en la variable{" "}
-              <code>ANTHROPIC_API_KEY</code> lee la IA, que entiende mejor las
-              fotos difíciles y los diseños raros. Tiene un coste por factura.
-            </p>
-          </>
-        )}
+          ) : (
+            <>
+              <p>
+                <b>Gratuita, en este servidor.</b> Tus facturas no se envían a
+                ningún sitio y leerlas no cuesta nada. Va muy bien con los PDF y
+                las fotos nítidas; lo que no lee con seguridad te lo marca.
+              </p>
+              <p className="nota">
+                Con una clave de Anthropic en la variable{" "}
+                <code>ANTHROPIC_API_KEY</code> lee la IA, que entiende mejor las
+                fotos difíciles y los diseños raros. Tiene un coste por factura.
+              </p>
+            </>
+          )}
+        </div>{" "}
       </section>
-      <section className="hoja">
+      <section>
         <h2>Contraseña</h2>
-        {modoAcceso() === "guardada" ? (
-          <CambiarContrasena minimo={MIN_CONTRASENA} />
-        ) : (
-          <p>
-            La fija la variable <code>PANEL_PASSWORD</code> del servidor.
-            Cámbiala allí y vuelve a desplegar.
-          </p>
-        )}
+        <div>
+          {modoAcceso() === "guardada" ? (
+            <CambiarContrasena minimo={MIN_CONTRASENA} />
+          ) : (
+            <p>
+              La fija la variable <code>PANEL_PASSWORD</code> del servidor.
+              Cámbiala allí y vuelve a desplegar.
+            </p>
+          )}
+        </div>{" "}
       </section>
-      <section className="hoja">
+      <section>
         <h2>Copia de seguridad</h2>
-        <p>
-          Cada día se guarda una copia de los datos en el servidor.{" "}
-          {ultima && `La última es del ${fechaCorta(ultima.slice(9, 19))}. `}
-          Descarga de vez en cuando la copia completa, con todas las facturas, y
-          guárdala en otro sitio.
-        </p>
-        <a className="boton suave" href="/api/copia" download>
-          <Download size={18} aria-hidden /> Descargar copia completa
-        </a>
+        <div>
+          <p>
+            Cada día se guarda una copia de los datos en el servidor.{" "}
+            {ultima && `La última es del ${fechaCorta(ultima.slice(9, 19))}. `}
+            Descarga de vez en cuando la copia completa, con todas las facturas,
+            y guárdala en otro sitio.
+          </p>
+          <a className="boton suave" href="/api/copia" download>
+            <Download size={18} aria-hidden /> Descargar copia completa
+          </a>
+        </div>{" "}
       </section>
       <form method="post" action="/api/auth/salir">
         <button className="enlace">
