@@ -2,13 +2,15 @@
 
 Escanea o sube tus facturas y el Excel de IVA del trimestre se rellena solo. Para autónomos y pequeños negocios en España.
 
-![Trimestre con sus facturas importadas](docs/trimestre.png)
+![Añadir una factura](docs/anadir.png)
 
-1. **Escanea** una factura con el móvil o sube varios PDF o fotos a la vez.
-2. Se leen solos nombre, NIF, número, fecha, base imponible, % de IVA e importe de IVA, y si es emitida o recibida. **Gratis, en tu propio servidor**, o con IA si pones una clave.
-3. **Revisas los datos junto a la factura** y confirmas. Nada entra en el Excel sin tu confirmación.
-4. El **Excel** se actualiza con cada factura: hojas de IVA repercutido, IVA soportado y resumen con la diferencia.
-5. Al acabar, **finalizas el trimestre** con su nombre y obtienes una carpeta con el Excel y todas las facturas. Un botón empieza el siguiente en blanco.
+1. **Añade** una factura: arrastra un PDF, elige una foto o hazla en el momento con el móvil o la cámara del ordenador. También varias a la vez.
+2. **Se lee sola**: nombre, NIF, número, fecha, base imponible, IVA y si es un ingreso o un gasto. **Gratis, en tu propio servidor**, o con IA si pones una clave.
+3. **¿Está bien?** Ves los datos junto a la factura y pulsas «Sí, guardar». Nada entra en el Excel sin tu confirmación.
+
+En **Registro** está todo lo guardado: el IVA cobrado menos el pagado, el Excel (IVA repercutido, IVA soportado y resumen) y la carpeta con las facturas originales, que puedes descargar cuando quieras. Al acabar, **finalizas el trimestre** con su nombre y empiezas el siguiente en blanco.
+
+![Registro del trimestre](docs/registro.png)
 
 También se pueden añadir facturas a mano, corregirlas, reabrir un trimestre, y hay avisos si algo no cuadra: NIF incorrecto, suma que no coincide, factura duplicada o fecha de otro trimestre.
 
@@ -30,7 +32,7 @@ npm ci
 npm run dev
 ```
 
-Abre <http://localhost:3000>, crea una contraseña y pulsa **Ver un ejemplo**: carga un negocio ficticio con tres trimestres y cuatro facturas por revisar. **Empezar con mi negocio** lo borra todo. También puedes subir las facturas de [`ejemplos/`](ejemplos).
+Abre <http://localhost:3000>, crea una contraseña y pulsa **Ver un ejemplo**: carga un negocio ficticio con tres trimestres y cuatro facturas por comprobar. **Empezar con mi negocio** lo borra todo. También puedes subir las facturas de [`ejemplos/`](ejemplos).
 
 ## Las dos formas de leer
 

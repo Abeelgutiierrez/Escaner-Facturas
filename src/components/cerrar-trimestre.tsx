@@ -1,5 +1,6 @@
 "use client";
 import { FolderCheck, RotateCcw, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, mensaje } from "@/lib/api";
@@ -54,7 +55,7 @@ export function AccionTrimestre({
     try {
       if (accion === "borrar") {
         await api("DELETE", `trimestres/${id}`);
-        router.push("/archivo");
+        router.push("/registro");
       } else
         await api(
           "POST",
@@ -72,7 +73,7 @@ export function AccionTrimestre({
     <>
       <button
         type="button"
-        className={accion === "finalizar" ? "boton claro" : "boton contorno"}
+        className="boton suave"
         onClick={() => {
           setValor(nombre);
           setError("");
@@ -86,14 +87,14 @@ export function AccionTrimestre({
           <form method="dialog">
             <p>
               {pendientes === 1
-                ? "Queda 1 factura sin revisar."
-                : `Quedan ${pendientes} facturas sin revisar.`}{" "}
-              Impórtalas o descártalas y vuelve a finalizar.
+                ? "Queda 1 factura por comprobar."
+                : `Quedan ${pendientes} facturas por comprobar.`}{" "}
+              Guárdalas o bórralas y vuelve a finalizar.
             </p>
             <footer>
-              <button type="button" className="boton" onClick={cerrar}>
+              <Link className="boton" href="/">
                 Ver las pendientes
-              </button>
+              </Link>
             </footer>
           </form>
         ) : (

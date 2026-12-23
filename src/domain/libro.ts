@@ -31,26 +31,43 @@ export type Totales = {
 export const cuotaDeducible = (cuota: number, d: Datos) =>
   d.tipo === "recibida" ? redondear((cuota * d.deducible) / 100) : 0;
 
-/** Facturas importadas de un tipo, ordenadas por fecha y número, una fila por tipo de IVA. */
-export function filas(facturas: Factura[], tipo: Datos["tipo"]): Fila[] {
-  return facturas
+/** Cómo se llama cada lista en pantalla. En el Excel: IVA repercutido e IVA soportado. */
+export const SITIO: Record<Datos["tipo"], string> = {
+  emitida: "Ingresos",
+  recibida: "Gastos",
+};
+
+/** Facturas importadas de un tipo, ordenadas por fecha y número. */
+export const ordenadas = (facturas: Factura[], tipo: Datos["tipo"]) =>
+  facturas
     .filter((f) => f.estado === "importada" && f.datos.tipo === tipo)
     .sort(
       (a, b) =>
         a.datos.fecha.localeCompare(b.datos.fecha) ||
         a.datos.numero.localeCompare(b.datos.numero, "es", { numeric: true }),
-    )
-    .flatMap((factura) =>
-      factura.datos.lineas.map((l, i) => ({
-        factura,
-        primera: i === 0,
-        base: l.base ?? 0,
-        tipo: l.tipo ?? 0,
-        cuota: l.cuota ?? 0,
-        deducible: cuotaDeducible(l.cuota ?? 0, factura.datos),
-      })),
     );
-}
+
+/** Las mismas, con una fila por tipo de IVA. */
+export const filas = (facturas: Factura[], tipo: Datos["tipo"]): Fila[] =>
+  ordenadas(facturas, tipo).flatMap((factura) =>
+    factura.datos.lineas.map((l, i) => ({
+      factura,
+      primera: i === 0,
+      base: l.base ?? 0,
+      tipo: l.tipo ?? 0,
+      cuota: l.cuota ?? 0,
+      deducible: cuotaDeducible(l.cuota ?? 0, factura.datos),
+    })),
+  );
+
+/** Lo que esta factura suma a la cuenta: con recargo si es emitida, solo lo deducible si es recibida. */
+export const ivaDe = ({ datos: d }: Factura) =>
+  d.lineas.reduce(
+    (s, l) =>
+      s +
+      (d.tipo === "emitida" ? (l.cuota ?? 0) : cuotaDeducible(l.cuota ?? 0, d)),
+    d.tipo === "emitida" ? d.recargo : 0,
+  );
 
 /** IVA repercutido − IVA soportado deducible. */
 export function totales(facturas: Factura[]): Totales {

@@ -118,8 +118,27 @@ export function reabrirTrimestre(id: number): Trimestre {
   return trimestre(id);
 }
 
+/** La misma carpeta que al finalizar, preparada al vuelo con lo guardado hasta ahora. */
+export function carpetaAlDia(t: Trimestre): EntradaZip[] {
+  const facturas = facturasDe(t.id).filter((f) => f.estado === "importada");
+  if (!facturas.length) return [];
+  const rutas = rutasEnCarpeta(facturas);
+  return [
+    {
+      nombre: nombreExcel(t),
+      datos: new Uint8Array(crearExcel(t, negocio()!, facturas, rutas)),
+    },
+    ...facturas.flatMap((f) => {
+      const ruta = rutas.get(f.id);
+      return ruta ? [{ nombre: ruta, ruta: rutaDocumento(f.archivo!) }] : [];
+    }),
+  ];
+}
+
 /** Archivos de la carpeta de un trimestre finalizado, con su ruta relativa. */
-export function contenidoCarpeta(t: Trimestre): EntradaZip[] {
+export function contenidoCarpeta(
+  t: Trimestre,
+): { nombre: string; ruta: string }[] {
   if (!t.carpeta) return [];
   const raiz = rutaTrimestre(t.carpeta);
   if (!fs.existsSync(raiz)) return [];

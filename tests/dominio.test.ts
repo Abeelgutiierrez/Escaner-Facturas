@@ -13,7 +13,7 @@ import {
   type Datos,
   type Factura,
 } from "@/domain/factura";
-import { filas, totales } from "@/domain/libro";
+import { filas, totales, ivaDe, ordenadas } from "@/domain/libro";
 import { nifValido, normalizarNif } from "@/domain/nif";
 import {
   contiene,
@@ -237,6 +237,12 @@ describe("libro", () => {
       false,
       true,
     ]);
+  });
+  test("lo que suma cada factura cuadra con el total", () => {
+    const suma = (t: "emitida" | "recibida") =>
+      ordenadas(lista, t).reduce((s, f) => s + ivaDe(f), 0);
+    expect(suma("emitida")).toBe(totales(lista).repercutido);
+    expect(suma("recibida")).toBe(totales(lista).soportado);
   });
   test("una rectificativa resta", () => {
     const t = totales([

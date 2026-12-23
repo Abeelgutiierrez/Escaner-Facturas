@@ -10,6 +10,13 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:3101",
     channel: process.env.PW_CHANNEL,
+    // Una cámara de mentira, para probar la foto en el momento.
+    launchOptions: {
+      args: [
+        "--use-fake-device-for-media-stream",
+        "--use-fake-ui-for-media-stream",
+      ],
+    },
     locale: "es-ES",
     timezoneId: "Europe/Madrid",
     trace: "retain-on-failure",

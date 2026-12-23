@@ -6,55 +6,63 @@ import { Documento } from "@/components/documento";
 import { Ficha } from "@/components/ficha";
 import { Refrescar } from "@/components/refrescar";
 import { Revision } from "@/components/revision";
+import { SITIO } from "@/domain/libro";
 import { buscarFactura, contactos, facturasDe } from "@/server/facturas";
 import { exigirSesion } from "@/server/sesion";
 import { listarTrimestres, trimestre } from "@/server/trimestres";
 
-export const metadata: Metadata = { title: "Revisar factura" };
+export const metadata: Metadata = { title: "Factura" };
 
 export default async function PaginaFactura({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ importada?: string }>;
+  searchParams: Promise<{ anterior?: string }>;
 }) {
   const negocio = await exigirSesion();
   const f = buscarFactura((await params).id);
   if (!f) notFound();
-  const { importada } = await searchParams;
+  const { anterior } = await searchParams;
+  const guardada = anterior ? buscarFactura(anterior) : null;
   const t = trimestre(f.trimestreId);
-  const pendientes = facturasDe(t.id).filter(
-    (x) => x.estado === "por_revisar" || x.estado === "error",
-  );
-  const otras = pendientes.filter((x) => x.id !== f.id);
+  const abiertos = listarTrimestres().filter((x) => x.estado === "abierto");
+  const otras = abiertos
+    .flatMap((x) => facturasDe(x.id))
+    .filter(
+      (x) =>
+        x.id !== f.id && (x.estado === "por_revisar" || x.estado === "error"),
+    );
   const cerrado = t.estado === "cerrado";
+  const importada = f.estado === "importada";
   return (
     <div className="ancho pagina">
-      <Link className="volver" href={`/trimestre/${t.id}`}>
-        <ArrowLeft size={18} aria-hidden /> {t.nombre}
+      <Link className="volver" href={importada ? `/trimestre/${t.id}` : "/"}>
+        <ArrowLeft size={18} aria-hidden />{" "}
+        {importada ? t.nombre : "Añadir facturas"}
       </Link>
-      {importada && (
+      {guardada?.estado === "importada" && !importada && (
         <p className="hecha" role="status">
-          <CircleCheck size={18} aria-hidden /> Factura {importada} importada al
-          Excel.{" "}
-          {otras.length
-            ? `Quedan ${otras.length + 1} por revisar.`
-            : "Esta es la última."}
+          <CircleCheck size={20} aria-hidden />
+          <span>
+            <b>Guardada.</b> {guardada.datos.nombre} está en{" "}
+            {SITIO[guardada.datos.tipo]},{" "}
+            {trimestre(guardada.trimestreId).nombre}.{" "}
+            {otras.length
+              ? `Quedan ${otras.length + 1}.`
+              : "Esta es la última."}
+          </span>
         </p>
       )}
       <h1>
-        {cerrado || f.estado === "importada"
-          ? `Factura ${f.datos.numero}`
-          : "Revisa los datos"}
+        {importada
+          ? f.datos.nombre
+          : f.estado === "leyendo"
+            ? "Leyendo la factura"
+            : f.estado === "error"
+              ? "Escribe los datos"
+              : "¿Está bien?"}
       </h1>
-      {f.estado === "por_revisar" && (
-        <p className="nota tras-titulo">
-          {f.lectura?.dudas.length
-            ? "Compara con la factura los campos en ámbar: no se han leído con seguridad."
-            : "Todo se ha leído con claridad. Échale un vistazo y confirma."}
-        </p>
-      )}
       <div className={f.archivo ? "mesa" : "mesa sola"}>
         {f.archivo && (
           <Documento id={f.id} mime={f.mime!} nombre={f.archivoNombre!} />
@@ -63,8 +71,7 @@ export default async function PaginaFactura({
           {f.estado === "leyendo" ? (
             <p className="espera" role="status">
               <Refrescar />
-              <LoaderCircle className="gira" aria-hidden /> Leyendo los datos de
-              la factura…
+              <LoaderCircle className="gira" aria-hidden /> Son unos segundos…
             </p>
           ) : cerrado ? (
             <Ficha d={f.datos} />
@@ -73,9 +80,7 @@ export default async function PaginaFactura({
               key={`${f.id}-${f.estado}`}
               factura={f}
               inicial={f.datos}
-              trimestres={listarTrimestres().filter(
-                (x) => x.estado === "abierto",
-              )}
+              trimestres={abiertos}
               trimestreId={t.id}
               nifNegocio={negocio.nif}
               contactos={contactos()}

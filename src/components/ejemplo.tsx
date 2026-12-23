@@ -61,8 +61,7 @@ export function BarraEjemplo() {
   return (
     <div className="demo">
       <p>
-        <b>Negocio de ejemplo.</b> Los datos son inventados: prueba lo que
-        quieras.
+        <b>Estás en un ejemplo.</b> Los datos son inventados.
       </p>
       <button type="button" onClick={() => setAbierto(true)}>
         Empezar con mi negocio

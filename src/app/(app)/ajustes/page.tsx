@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { Download, LogOut } from "lucide-react";
 import type { Metadata } from "next";
 import { FormularioNegocio } from "@/components/formulario-negocio";
 import { listarCopias } from "@/server/copias";
@@ -65,6 +65,11 @@ export default async function Ajustes() {
           <Download size={18} aria-hidden /> Descargar copia completa
         </a>
       </section>
+      <form method="post" action="/api/auth/salir">
+        <button className="enlace">
+          <LogOut size={18} aria-hidden /> Cerrar sesión
+        </button>
+      </form>
     </div>
   );
 }

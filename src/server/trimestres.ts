@@ -18,6 +18,12 @@ export const listarTrimestres = () =>
     )
     .all() as Trimestre[];
 
+/** El trimestre en curso: el más antiguo sin finalizar, que es el que toca presentar. */
+export const trimestreActual = () =>
+  listarTrimestres()
+    .filter((t) => t.estado === "abierto")
+    .at(-1);
+
 export function trimestre(id: number): Trimestre {
   const t = db()
     .prepare(`SELECT ${COLUMNAS} FROM trimestres WHERE id = ?`)

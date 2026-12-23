@@ -22,10 +22,10 @@ export default async function Nueva({
   if (!t) notFound();
   return (
     <div className="ancho pagina">
-      <Link className="volver" href={`/trimestre/${t.id}`}>
-        <ArrowLeft size={18} aria-hidden /> {t.nombre}
+      <Link className="volver" href="/">
+        <ArrowLeft size={18} aria-hidden /> Añadir facturas
       </Link>
-      <h1>Añadir factura a mano</h1>
+      <h1>Escribe los datos</h1>
       <div className="mesa sola">
         <div className="hoja">
           <Revision

@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { Periodo } from "@/domain/trimestre";
+import { nombrePropuesto, type Periodo } from "@/domain/trimestre";
 import { api, mensaje } from "@/lib/api";
 import { CampoPeriodo } from "./nuevo-trimestre";
 
@@ -17,6 +17,7 @@ export function FormularioNegocio({
   const [nombre, setNombre] = useState(negocio.nombre);
   const [nif, setNif] = useState(negocio.nif);
   const [periodo, setPeriodo] = useState(inicial);
+  const [otro, setOtro] = useState(false);
   const [error, setError] = useState("");
   const [guardado, setGuardado] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -62,7 +63,21 @@ export function FormularioNegocio({
           Con él sabemos si una factura la has emitido tú o la has recibido.
         </small>
       </label>
-      {periodo && <CampoPeriodo periodo={periodo} alCambiar={setPeriodo} />}
+      {periodo &&
+        (otro ? (
+          <CampoPeriodo periodo={periodo} alCambiar={setPeriodo} />
+        ) : (
+          <p>
+            Empiezas en el <b>{nombrePropuesto(periodo).toLowerCase()}</b>.{" "}
+            <button
+              type="button"
+              className="enlace"
+              onClick={() => setOtro(true)}
+            >
+              Elegir otro
+            </button>
+          </p>
+        ))}
       {error && (
         <p className="error" role="alert">
           {error}

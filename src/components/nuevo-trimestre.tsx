@@ -90,13 +90,9 @@ export function NuevoTrimestre({
             e.preventDefault();
             setEnviando(true);
             try {
-              const { id } = await api<{ id: number }>(
-                "POST",
-                "trimestres",
-                periodo,
-              );
+              await api("POST", "trimestres", periodo);
               setAbierto(false);
-              router.push(`/trimestre/${id}`);
+              router.push("/");
               router.refresh();
             } catch (x) {
               setError(mensaje(x));

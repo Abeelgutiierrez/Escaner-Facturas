@@ -1,22 +1,17 @@
 "use client";
-import { Camera, PencilLine, Upload } from "lucide-react";
+import { Camera, FileUp, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, mensaje } from "@/lib/api";
 import { prepararImagen } from "@/lib/imagen";
+import { Camara } from "./camara";
 
 const FORMATOS = "application/pdf,image/jpeg,image/png,image/webp";
 type Fallo = { nombre: string; texto: string };
 
-export function Subir({
-  trimestreId,
-  gratis,
-}: {
-  trimestreId: number;
-  /** Se leen en el propio servidor, sin IA. */
-  gratis: boolean;
-}) {
+/** PDF, foto guardada o foto en el momento. Con una sola factura pasa directamente a comprobarla. */
+export function Subir({ trimestreId }: { trimestreId: number }) {
   const router = useRouter();
   const camara = useRef<HTMLInputElement>(null);
   const archivos = useRef<HTMLInputElement>(null);
@@ -33,13 +28,15 @@ export function Subir({
     setFallos([]);
     setSubiendo({ hechas: 0, total: lista.length });
     const cola = [...lista];
+    const subidas: string[] = [];
     const trabajar = async () => {
       for (let a = cola.shift(); a; a = cola.shift()) {
         try {
           const form = new FormData();
           form.set("trimestre", String(trimestreId));
           form.set("archivo", await prepararImagen(a));
-          await api("POST", "facturas", form);
+          const { id } = await api<{ id: string }>("POST", "facturas", form);
+          subidas.push(id);
         } catch (e) {
           const fallo = { nombre: a.name, texto: mensaje(e) };
           setFallos((f) => [...f, fallo]);
@@ -48,6 +45,8 @@ export function Subir({
       }
     };
     await Promise.all([trabajar(), trabajar(), trabajar()]);
+    if (lista.length === 1 && subidas.length)
+      return router.push(`/factura/${subidas[0]}`);
     setSubiendo(null);
     router.refresh();
   };
@@ -119,54 +118,49 @@ export function Subir({
         onChange={elegir}
         data-testid="archivos"
       />
-      <div className="subir-botones">
-        <button
-          type="button"
-          className="boton azul solo-movil"
-          disabled={!!subiendo}
-          onClick={() => camara.current?.click()}
-        >
-          <Camera size={20} aria-hidden /> Escanear factura
-        </button>
-        <button
-          type="button"
-          className="boton azul no-movil"
-          disabled={!!subiendo}
-          onClick={() => archivos.current?.click()}
-        >
-          <Upload size={20} aria-hidden /> Subir facturas
-        </button>
-        <button
-          type="button"
-          className="boton suave solo-movil"
-          disabled={!!subiendo}
-          onClick={() => archivos.current?.click()}
-        >
-          <Upload size={18} aria-hidden /> Subir archivos
-        </button>
-        <Link
-          className="boton suave"
-          href={`/factura/nueva?trimestre=${trimestreId}`}
-        >
-          <PencilLine size={18} aria-hidden /> Añadir a mano
-        </Link>
-      </div>
-      <p aria-live="polite">
-        {subiendo
-          ? `Subiendo ${Math.min(subiendo.hechas + 1, subiendo.total)} de ${subiendo.total}…`
-          : encima
-            ? "Suelta aquí las facturas"
-            : null}
-        {!subiendo && !encima && (
-          <>
-            <span className="no-movil">
-              O arrastra varias a la vez a esta página. PDF, JPG, PNG o WEBP.
-              {gratis && " Se leen aquí mismo, gratis."}
-            </span>
-            <span className="solo-movil">Una foto o archivo por factura.</span>
-          </>
-        )}
-      </p>
+      {subiendo ? (
+        <p className="subir-estado" role="status">
+          <LoaderCircle size={34} className="gira" aria-hidden />
+          {subiendo.total === 1
+            ? "Subiendo la factura…"
+            : `Subiendo ${Math.min(subiendo.hechas + 1, subiendo.total)} de ${subiendo.total}…`}
+        </p>
+      ) : (
+        <>
+          <p className="subir-lema no-movil">
+            <FileUp size={40} strokeWidth={1.5} aria-hidden />
+            {encima
+              ? "Suéltala aquí"
+              : "Arrastra aquí tus facturas, en PDF o en foto"}
+          </p>
+          <div className="subir-botones">
+            <button
+              type="button"
+              className="boton azul solo-movil"
+              onClick={() => camara.current?.click()}
+            >
+              <Camera size={24} aria-hidden /> Hacer una foto
+            </button>
+            <button
+              type="button"
+              className="boton elegir"
+              onClick={() => archivos.current?.click()}
+            >
+              <FileUp size={20} aria-hidden /> Elegir PDF o foto
+            </button>
+            <Camara
+              desactivada={!!subiendo}
+              alHacer={(foto) => void subir([foto])}
+            />
+          </div>
+          <Link
+            className="enlace"
+            href={`/factura/nueva?trimestre=${trimestreId}`}
+          >
+            No la tengo, escribirla a mano
+          </Link>
+        </>
+      )}
       {fallos.length > 0 && (
         <ul className="fallos" role="alert">
           {fallos.map((f, i) => (

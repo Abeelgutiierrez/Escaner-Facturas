@@ -1,4 +1,3 @@
-import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/marca";
 import { BarraEjemplo } from "@/components/ejemplo";
@@ -27,11 +26,6 @@ export default async function Aplicacion({
           </Link>
           <nav aria-label="Principal">
             <Navegacion />
-            <form method="post" action="/api/auth/salir">
-              <button aria-label="Cerrar sesión" title="Cerrar sesión">
-                <LogOut size={18} aria-hidden />
-              </button>
-            </form>
           </nav>
         </div>
       </header>

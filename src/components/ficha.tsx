@@ -1,35 +1,71 @@
+import { CircleAlert } from "lucide-react";
 import { euros, porcentaje } from "@/domain/dinero";
-import type { Datos } from "@/domain/factura";
+import { totalCalculado, type Campo, type Datos } from "@/domain/factura";
 import { fechaCorta } from "@/domain/trimestre";
 
-/** Datos de una factura de un trimestre finalizado: solo lectura. */
-export function Ficha({ d }: { d: Datos }) {
-  const filas: [string, string][] = [
-    [d.tipo === "emitida" ? "Cliente" : "Proveedor", d.nombre],
-    ["NIF", d.nif || "Sin NIF"],
-    ["Número", d.numero],
-    ["Fecha", fechaCorta(d.fecha)],
-    ...d.lineas.map((l): [string, string] => [
+/** Los datos de una factura para leerlos de un vistazo. Con `notas`, señala los que hay que mirar. */
+export function Ficha({
+  d,
+  notas = [],
+}: {
+  d: Datos;
+  notas?: { campo: Campo; texto: string }[];
+}) {
+  const filas: [Campo, string, string][] = [
+    ["nombre", d.tipo === "emitida" ? "Cliente" : "Proveedor", d.nombre],
+    ["nif", "NIF", d.nif || "Sin NIF"],
+    ["numero", "Número", d.numero],
+    ["fecha", "Fecha", fechaCorta(d.fecha)],
+    ...d.lineas.map((l): [Campo, string, string] => [
+      "lineas",
       `IVA ${porcentaje(l.tipo ?? 0)}`,
       `${euros(l.cuota ?? 0)} sobre ${euros(l.base ?? 0)}`,
     ]),
     ...(d.deducible < 100
-      ? [["IVA deducible", `${d.deducible} %`] as [string, string]]
+      ? [
+          ["lineas", "IVA deducible", `${d.deducible} %`] as [
+            Campo,
+            string,
+            string,
+          ],
+        ]
       : []),
-    ...(d.recargo ? [["Recargo", euros(d.recargo)] as [string, string]] : []),
+    ...(d.recargo
+      ? [["recargo", "Recargo", euros(d.recargo)] as [Campo, string, string]]
+      : []),
     ...(d.retencion
-      ? [["Retención IRPF", euros(d.retencion)] as [string, string]]
+      ? [
+          ["retencion", "Retención IRPF", euros(d.retencion)] as [
+            Campo,
+            string,
+            string,
+          ],
+        ]
       : []),
-    ["Total", euros(d.total ?? 0)],
+    ["total", "Total", euros(d.total ?? totalCalculado(d))],
   ];
   return (
     <dl className="ficha">
-      {filas.map(([k, v], i) => (
-        <div key={i}>
-          <dt>{k}</dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
+      {filas.map(([campo, k, v], i) => {
+        // Con varios tipos de IVA, el aviso va solo una vez, en el último.
+        const suyas =
+          filas[i + 1]?.[0] === campo
+            ? []
+            : notas.filter((n) => n.campo === campo);
+        return (
+          <div key={i} className={`f-${campo} ${suyas.length ? "mirar" : ""}`}>
+            <dt>{k}</dt>
+            <dd>
+              {v}
+              {suyas.map((n, j) => (
+                <small key={j}>
+                  <CircleAlert size={15} aria-hidden /> {n.texto}
+                </small>
+              ))}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }

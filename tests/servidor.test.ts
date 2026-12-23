@@ -15,6 +15,7 @@ import {
   sesionValida,
 } from "@/server/auth";
 import {
+  carpetaAlDia,
   contenidoCarpeta,
   finalizarTrimestre,
   nombreSeguro,
@@ -230,6 +231,15 @@ describe("finalizar trimestre", () => {
       datos: { ...f.datos, numero: "A/1:?" },
       trimestreId: t.id,
     });
+    // Sin finalizar, la carpeta se prepara al momento con lo mismo dentro.
+    expect(
+      carpetaAlDia(t)
+        .map((a) => a.nombre)
+        .sort(),
+    ).toEqual([
+      "Facturas emitidas/2026-01-14 A-1-- Cafetería El Molino SL.pdf",
+      "IVA Primer trimestre 2026.xlsx",
+    ]);
     const cerrado = finalizarTrimestre(t.id, "  Primer   trimestre 2026 ");
     expect(cerrado).toMatchObject({
       estado: "cerrado",

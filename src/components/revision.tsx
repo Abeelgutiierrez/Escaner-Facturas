@@ -1,7 +1,9 @@
 "use client";
 import {
+  Check,
   CircleAlert,
   CircleCheck,
+  PencilLine,
   Plus,
   RefreshCw,
   Trash2,
@@ -17,6 +19,7 @@ import {
   porcentajeParaCampo,
 } from "@/domain/dinero";
 import {
+  CAMPOS,
   cambiarTipo,
   comprobar,
   totalCalculado,
@@ -25,9 +28,11 @@ import {
   type Factura,
   type TipoFactura,
 } from "@/domain/factura";
-import type { Trimestre } from "@/domain/trimestre";
+import { SITIO } from "@/domain/libro";
+import { contiene, type Trimestre } from "@/domain/trimestre";
 import { api, ErrorApi, mensaje } from "@/lib/api";
 import { Dialogo } from "./dialogo";
+import { Ficha } from "./ficha";
 
 type LineaTexto = { clave: number; base: string; tipo: string; cuota: string };
 /** Los números se editan como texto y se convierten al comprobarlos. */
@@ -96,7 +101,7 @@ export function Revision({
 }) {
   const router = useRouter();
   const [t, setT] = useState(() => aTexto(inicial));
-  const [destino, setDestino] = useState(trimestreId);
+  const [elegido, setElegido] = useState<number | null>(null);
   const [tocados, setTocados] = useState<Set<Campo>>(new Set());
   const [intentado, setIntentado] = useState(false);
   const [error, setError] = useState("");
@@ -107,11 +112,19 @@ export function Revision({
     Boolean(inicial.recargo || inicial.retencion || inicial.deducible < 100),
   );
 
+  const importada = factura?.estado === "importada";
   const datos = useMemo(() => aDatos(t), [t]);
+  // Una factura nueva va al trimestre de su fecha, si está abierto.
+  const destino =
+    elegido ??
+    (importada
+      ? trimestreId
+      : (trimestres.find((x) => contiene(x, datos.fecha))?.id ?? trimestreId));
   const periodo = trimestres.find((x) => x.id === destino)!;
   const { errores, avisos } = comprobar(datos, { periodo, nifNegocio });
+  // Si está todo, basta con mirarlo; el formulario sale al corregir o si falta algo.
+  const [editando, setEditando] = useState(!factura || errores.length > 0);
   const lectura = factura?.lectura ?? null;
-  const importada = factura?.estado === "importada";
   const emitida = t.tipo === "emitida";
   const quien = emitida ? "cliente" : "proveedor";
   const suma = totalCalculado(datos);
@@ -151,7 +164,7 @@ export function Revision({
       ? [
           {
             clase: "duda",
-            texto: "No se lee con seguridad. Compruébalo en la factura.",
+            texto: "No se lee del todo bien. Compruébalo.",
           },
         ]
       : []),
@@ -177,8 +190,13 @@ export function Revision({
     ) : null;
   };
 
+  const ponerTipo = (tipo: TipoFactura) => {
+    const { nombre, nif } = cambiarTipo(datos, tipo, lectura);
+    cambiar("tipo", { tipo, nombre, nif, deducible: "100" });
+  };
   const guardar = async (aceptarDuplicada = false) => {
     setIntentado(true);
+    if (errores.length) setEditando(true);
     if (errores.length || [t.recargo, t.retencion, t.total].some(mal)) {
       setError(
         errores.length
@@ -196,8 +214,10 @@ export function Revision({
         : await api<Factura>("POST", "facturas", cuerpo);
       router.push(
         !importada && siguiente
-          ? `/factura/${siguiente}?importada=${encodeURIComponent(datos.numero)}`
-          : `/trimestre/${destino}?nueva=${f.id}`,
+          ? `/factura/${siguiente}?anterior=${f.id}`
+          : importada
+            ? `/trimestre/${destino}?nueva=${f.id}`
+            : `/?guardada=${f.id}`,
       );
       router.refresh();
     } catch (e) {
@@ -214,7 +234,9 @@ export function Revision({
       router.push(
         !importada && siguiente
           ? `/factura/${siguiente}`
-          : `/trimestre/${trimestreId}`,
+          : importada
+            ? `/trimestre/${trimestreId}`
+            : "/",
       );
       router.refresh();
     } catch (e) {
@@ -251,274 +273,300 @@ export function Revision({
         </p>
       ))}
 
-      <fieldset className="tipo">
-        <legend>¿Quién ha hecho esta factura?</legend>
-        {(
-          [
-            ["emitida", "Yo, a un cliente", "IVA repercutido"],
-            ["recibida", "Un proveedor, a mí", "IVA soportado"],
-          ] as [TipoFactura, string, string][]
-        ).map(([valor, texto, hoja]) => (
-          <label key={valor} className={t.tipo === valor ? "elegido" : ""}>
+      {editando ? (
+        <>
+          <fieldset className="tipo">
+            <legend>¿Qué es?</legend>
+            {(
+              [
+                ["recibida", "Un gasto", "Me la han hecho a mí"],
+                ["emitida", "Un ingreso", "La he hecho yo"],
+              ] as [TipoFactura, string, string][]
+            ).map(([valor, texto, hoja]) => (
+              <label key={valor} className={t.tipo === valor ? "elegido" : ""}>
+                <input
+                  type="radio"
+                  name="tipo"
+                  checked={t.tipo === valor}
+                  onChange={() => ponerTipo(valor)}
+                />
+                <b>{texto}</b>
+                <span>{hoja}</span>
+              </label>
+            ))}
+            {verNotas("tipo")}
+          </fieldset>
+
+          <label className="campo">
+            Nombre del {quien}
             <input
-              type="radio"
-              name="tipo"
-              checked={t.tipo === valor}
-              onChange={() => {
-                const d = cambiarTipo(datos, valor, lectura);
-                cambiar("tipo", {
-                  tipo: valor,
-                  nombre: d.nombre,
-                  nif: d.nif,
-                  deducible: "100",
-                });
+              value={t.nombre}
+              maxLength={200}
+              list="contactos"
+              autoComplete="off"
+              onChange={(e) => {
+                const nombre = e.target.value;
+                const c = deEsteTipo.find((x) => x.nombre === nombre);
+                cambiar("nombre", { nombre, ...(c ? { nif: c.nif } : {}) });
               }}
+              {...marca("nombre")}
             />
-            <b>{texto}</b>
-            <span>{hoja}</span>
+            <datalist id="contactos">
+              {deEsteTipo.map((c) => (
+                <option key={c.nif} value={c.nombre}>
+                  {c.nif}
+                </option>
+              ))}
+            </datalist>
+            {verNotas("nombre")}
           </label>
-        ))}
-        {verNotas("tipo")}
-      </fieldset>
+          <div className="tres-campos">
+            <label className="campo">
+              NIF
+              <input
+                value={t.nif}
+                maxLength={30}
+                autoCapitalize="characters"
+                onChange={(e) => cambiar("nif", { nif: e.target.value })}
+                {...marca("nif")}
+              />
+              {verNotas("nif")}
+            </label>
+            <label className="campo">
+              Nº de factura
+              <input
+                value={t.numero}
+                maxLength={80}
+                onChange={(e) => cambiar("numero", { numero: e.target.value })}
+                {...marca("numero")}
+              />
+              {verNotas("numero")}
+            </label>
+            <label className="campo">
+              Fecha
+              <input
+                type="date"
+                value={t.fecha}
+                onChange={(e) => cambiar("fecha", { fecha: e.target.value })}
+                {...marca("fecha")}
+              />
+              {verNotas("fecha")}
+            </label>
+          </div>
 
-      <label className="campo">
-        Nombre del {quien}
-        <input
-          value={t.nombre}
-          maxLength={200}
-          list="contactos"
-          autoComplete="off"
-          onChange={(e) => {
-            const nombre = e.target.value;
-            const c = deEsteTipo.find((x) => x.nombre === nombre);
-            cambiar("nombre", { nombre, ...(c ? { nif: c.nif } : {}) });
-          }}
-          {...marca("nombre")}
-        />
-        <datalist id="contactos">
-          {deEsteTipo.map((c) => (
-            <option key={c.nif} value={c.nombre}>
-              {c.nif}
-            </option>
-          ))}
-        </datalist>
-        {verNotas("nombre")}
-      </label>
-      <div className="tres-campos">
-        <label className="campo">
-          NIF
-          <input
-            value={t.nif}
-            maxLength={30}
-            autoCapitalize="characters"
-            onChange={(e) => cambiar("nif", { nif: e.target.value })}
-            {...marca("nif")}
-          />
-          {verNotas("nif")}
-        </label>
-        <label className="campo">
-          Nº de factura
-          <input
-            value={t.numero}
-            maxLength={80}
-            onChange={(e) => cambiar("numero", { numero: e.target.value })}
-            {...marca("numero")}
-          />
-          {verNotas("numero")}
-        </label>
-        <label className="campo">
-          Fecha
-          <input
-            type="date"
-            value={t.fecha}
-            onChange={(e) => cambiar("fecha", { fecha: e.target.value })}
-            {...marca("fecha")}
-          />
-          {verNotas("fecha")}
-        </label>
-      </div>
+          <fieldset className="lineas">
+            <legend>IVA de la factura</legend>
+            <div className="linea cabecera" aria-hidden>
+              <span>Base imponible</span>
+              <span>% IVA</span>
+              <span>Importe IVA</span>
+            </div>
+            {t.lineas.map((l, i) => {
+              const de = t.lineas.length > 1 ? `, línea ${i + 1}` : "";
+              const falta = (v: number | null) =>
+                (intentado && v === null) || undefined;
+              return (
+                <div className="linea" key={l.clave}>
+                  <input
+                    aria-label={`Base imponible${de}`}
+                    aria-invalid={falta(datos.lineas[i].base)}
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={l.base}
+                    onChange={(e) => cambiarLinea(i, { base: e.target.value })}
+                  />
+                  <input
+                    aria-label={`Porcentaje de IVA${de}`}
+                    aria-invalid={falta(datos.lineas[i].tipo)}
+                    inputMode="decimal"
+                    list="tipos-iva"
+                    placeholder="21"
+                    value={l.tipo}
+                    onChange={(e) => cambiarLinea(i, { tipo: e.target.value })}
+                  />
+                  <input
+                    aria-label={`Importe de IVA${de}`}
+                    aria-invalid={falta(datos.lineas[i].cuota)}
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={l.cuota}
+                    onChange={(e) => cambiarLinea(i, { cuota: e.target.value })}
+                  />
+                  {t.lineas.length > 1 && (
+                    <button
+                      type="button"
+                      className="icono-boton"
+                      aria-label={`Quitar línea ${i + 1}`}
+                      onClick={() =>
+                        cambiar("lineas", {
+                          lineas: t.lineas.filter((_, j) => j !== i),
+                        })
+                      }
+                    >
+                      <X size={18} aria-hidden />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            <datalist id="tipos-iva">
+              {["21", "10", "4", "0"].map((v) => (
+                <option key={v} value={v} />
+              ))}
+            </datalist>
+            {verNotas("lineas")}
+            {t.lineas.length < 20 && (
+              <button
+                type="button"
+                className="enlace"
+                onClick={() =>
+                  cambiar("lineas", {
+                    lineas: [
+                      ...t.lineas,
+                      { clave: ++contador, base: "", tipo: "10", cuota: "" },
+                    ],
+                  })
+                }
+              >
+                <Plus size={16} aria-hidden /> Añadir otro tipo de IVA
+              </button>
+            )}
+          </fieldset>
 
-      <fieldset className="lineas">
-        <legend>IVA de la factura</legend>
-        <div className="linea cabecera" aria-hidden>
-          <span>Base imponible</span>
-          <span>% IVA</span>
-          <span>Importe IVA</span>
-        </div>
-        {t.lineas.map((l, i) => {
-          const de = t.lineas.length > 1 ? `, línea ${i + 1}` : "";
-          const falta = (v: number | null) =>
-            (intentado && v === null) || undefined;
-          return (
-            <div className="linea" key={l.clave}>
-              <input
-                aria-label={`Base imponible${de}`}
-                aria-invalid={falta(datos.lineas[i].base)}
-                inputMode="decimal"
-                placeholder="0,00"
-                value={l.base}
-                onChange={(e) => cambiarLinea(i, { base: e.target.value })}
-              />
-              <input
-                aria-label={`Porcentaje de IVA${de}`}
-                aria-invalid={falta(datos.lineas[i].tipo)}
-                inputMode="decimal"
-                list="tipos-iva"
-                placeholder="21"
-                value={l.tipo}
-                onChange={(e) => cambiarLinea(i, { tipo: e.target.value })}
-              />
-              <input
-                aria-label={`Importe de IVA${de}`}
-                aria-invalid={falta(datos.lineas[i].cuota)}
-                inputMode="decimal"
-                placeholder="0,00"
-                value={l.cuota}
-                onChange={(e) => cambiarLinea(i, { cuota: e.target.value })}
-              />
-              {t.lineas.length > 1 && (
-                <button
-                  type="button"
-                  className="icono-boton"
-                  aria-label={`Quitar línea ${i + 1}`}
-                  onClick={() =>
-                    cambiar("lineas", {
-                      lineas: t.lineas.filter((_, j) => j !== i),
-                    })
+          {extras ? (
+            <div className="tres-campos extras">
+              <label className="campo">
+                Retención IRPF
+                <input
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={t.retencion}
+                  aria-invalid={mal(t.retencion) || undefined}
+                  onChange={(e) =>
+                    cambiar("retencion", { retencion: e.target.value })
                   }
-                >
-                  <X size={18} aria-hidden />
-                </button>
+                />
+                {verNotas("retencion")}
+              </label>
+              <label className="campo">
+                Recargo de equivalencia
+                <input
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={t.recargo}
+                  aria-invalid={mal(t.recargo) || undefined}
+                  onChange={(e) =>
+                    cambiar("recargo", { recargo: e.target.value })
+                  }
+                />
+                {verNotas("recargo")}
+              </label>
+              {!emitida && (
+                <label className="campo">
+                  % de IVA deducible
+                  <input
+                    inputMode="numeric"
+                    value={t.deducible}
+                    onChange={(e) =>
+                      setT((x) => ({
+                        ...x,
+                        deducible: e.target.value.replace(/\D/g, ""),
+                      }))
+                    }
+                  />
+                  <small>50 en un coche de uso mixto, por ejemplo.</small>
+                </label>
               )}
             </div>
-          );
-        })}
-        <datalist id="tipos-iva">
-          {["21", "10", "4", "0"].map((v) => (
-            <option key={v} value={v} />
-          ))}
-        </datalist>
-        {verNotas("lineas")}
-        {t.lineas.length < 20 && (
-          <button
-            type="button"
-            className="enlace"
-            onClick={() =>
-              cambiar("lineas", {
-                lineas: [
-                  ...t.lineas,
-                  { clave: ++contador, base: "", tipo: "10", cuota: "" },
-                ],
-              })
-            }
-          >
-            <Plus size={16} aria-hidden /> Añadir otro tipo de IVA
-          </button>
-        )}
-      </fieldset>
+          ) : (
+            <button
+              type="button"
+              className="enlace"
+              onClick={() => setExtras(true)}
+            >
+              <Plus size={16} aria-hidden /> Retención, recargo
+              {emitida ? "" : " o IVA deducible en parte"}
+            </button>
+          )}
 
-      {extras ? (
-        <div className="tres-campos extras">
-          <label className="campo">
-            Retención IRPF
-            <input
-              inputMode="decimal"
-              placeholder="0,00"
-              value={t.retencion}
-              aria-invalid={mal(t.retencion) || undefined}
-              onChange={(e) =>
-                cambiar("retencion", { retencion: e.target.value })
-              }
-            />
-            {verNotas("retencion")}
-          </label>
-          <label className="campo">
-            Recargo de equivalencia
-            <input
-              inputMode="decimal"
-              placeholder="0,00"
-              value={t.recargo}
-              aria-invalid={mal(t.recargo) || undefined}
-              onChange={(e) => cambiar("recargo", { recargo: e.target.value })}
-            />
-            {verNotas("recargo")}
-          </label>
-          {!emitida && (
+          <div className="total">
             <label className="campo">
-              % de IVA deducible
+              Total de la factura
               <input
-                inputMode="numeric"
-                value={t.deducible}
-                onChange={(e) =>
-                  setT((x) => ({
-                    ...x,
-                    deducible: e.target.value.replace(/\D/g, ""),
-                  }))
-                }
+                inputMode="decimal"
+                placeholder={paraCampo(suma)}
+                value={t.total}
+                aria-invalid={mal(t.total) || undefined}
+                onChange={(e) => cambiar("total", { total: e.target.value })}
+                {...(mal(t.total) ? {} : marca("total"))}
               />
-              <small>50 en un coche de uso mixto, por ejemplo.</small>
+              {verNotas("total")}
+            </label>
+            {datos.total !== null &&
+              Math.abs(datos.total - suma) <= 2 &&
+              suma !== 0 && (
+                <p className="bien">
+                  <CircleCheck size={18} aria-hidden /> La suma cuadra:{" "}
+                  {euros(suma)}
+                </p>
+              )}
+          </div>
+
+          {trimestres.length > 1 && (
+            <label className="campo">
+              Trimestre
+              <select
+                value={destino}
+                onChange={(e) => setElegido(Number(e.target.value))}
+              >
+                {trimestres.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nombre}
+                  </option>
+                ))}
+              </select>
             </label>
           )}
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="enlace"
-          onClick={() => setExtras(true)}
-        >
-          <Plus size={16} aria-hidden /> Retención, recargo
-          {emitida ? "" : " o IVA deducible en parte"}
-        </button>
-      )}
 
-      <div className="total">
-        <label className="campo">
-          Total de la factura
-          <input
-            inputMode="decimal"
-            placeholder={paraCampo(suma)}
-            value={t.total}
-            aria-invalid={mal(t.total) || undefined}
-            onChange={(e) => cambiar("total", { total: e.target.value })}
-            {...(mal(t.total) ? {} : marca("total"))}
-          />
-          {verNotas("total")}
-        </label>
-        {datos.total !== null &&
-          Math.abs(datos.total - suma) <= 2 &&
-          suma !== 0 && (
-            <p className="bien">
-              <CircleCheck size={18} aria-hidden /> La suma cuadra:{" "}
-              {euros(suma)}
-            </p>
+          {factura && !importada && factura.archivo && (
+            <button
+              type="button"
+              className="enlace"
+              disabled={enviando}
+              onClick={releer}
+            >
+              <RefreshCw size={16} aria-hidden /> Volver a leer la factura
+            </button>
           )}
-      </div>
-
-      {trimestres.length > 1 && (
-        <label className="campo">
-          Trimestre
-          <select
-            value={destino}
-            onChange={(e) => setDestino(Number(e.target.value))}
-          >
-            {trimestres.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      {factura && !importada && factura.archivo && (
-        <button
-          type="button"
-          className="enlace"
-          disabled={enviando}
-          onClick={releer}
-        >
-          <RefreshCw size={16} aria-hidden /> Volver a leer la factura
-        </button>
+        </>
+      ) : (
+        <>
+          <Ficha
+            d={datos}
+            notas={CAMPOS.flatMap((campo) =>
+              notas(campo).map((n) => ({ campo, texto: n.texto })),
+            )}
+          />
+          <div className="destino">
+            <p>
+              {importada ? "Está en" : "Se guardará en"}{" "}
+              <b>
+                {SITIO[t.tipo]}, {periodo.nombre}
+              </b>
+              .
+            </p>
+            {!importada && (
+              <button
+                type="button"
+                className="enlace"
+                onClick={() => ponerTipo(emitida ? "recibida" : "emitida")}
+              >
+                {emitida ? "No, es un gasto" : "No, es un ingreso"}
+              </button>
+            )}
+            {verNotas("tipo")}
+          </div>
+        </>
       )}
 
       <div className="barra-acciones">
@@ -540,22 +588,36 @@ export function Revision({
               disabled={enviando}
               onClick={() => guardar(true)}
             >
-              Importar de todas formas
+              Guardar de todas formas
             </button>
           ) : (
-            <button className="boton azul" disabled={enviando}>
-              {importada ? "Guardar cambios" : "Confirmar e importar"}
+            (editando || !importada) && (
+              <button className="boton azul" disabled={enviando}>
+                <Check size={20} aria-hidden />{" "}
+                {editando ? "Guardar" : "Sí, guardar"}
+              </button>
+            )
+          )}
+          {!editando && (
+            <button
+              type="button"
+              className="boton suave"
+              disabled={enviando}
+              onClick={() => setEditando(true)}
+            >
+              <PencilLine size={18} aria-hidden /> Corregir
             </button>
           )}
           {factura && (
             <button
               type="button"
-              className="boton suave peligro"
+              className="icono-boton peligro"
+              aria-label="Borrar factura"
+              title="Borrar factura"
               disabled={enviando}
               onClick={() => setBorrando(true)}
             >
-              <Trash2 size={18} aria-hidden />{" "}
-              {importada ? "Eliminar" : "Descartar"}
+              <Trash2 size={20} aria-hidden />
             </button>
           )}
         </div>
@@ -564,12 +626,13 @@ export function Revision({
         <Dialogo
           abierto={borrando}
           alCerrar={() => setBorrando(false)}
-          titulo={importada ? "Eliminar factura" : "Descartar factura"}
+          titulo="Borrar factura"
         >
           <p>
             {importada
-              ? "Saldrá del Excel y se borrará su archivo. No se puede deshacer."
-              : "Se borrará el archivo y no llegará al Excel. No se puede deshacer."}
+              ? "Saldrá del registro y del Excel, y se borrará su archivo."
+              : "Se borrará su archivo y no llegará al registro."}{" "}
+            No se puede deshacer.
           </p>
           <footer>
             <button
@@ -585,7 +648,7 @@ export function Revision({
               disabled={enviando}
               onClick={borrar}
             >
-              {importada ? "Eliminar factura" : "Descartar factura"}
+              Borrar factura
             </button>
           </footer>
         </Dialogo>

@@ -1,21 +1,30 @@
 "use client";
+import { Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const SITIOS = [
-  { href: "/", nombre: "Trimestre", es: /^\/(trimestre|factura)?(\/|$)/ },
-  { href: "/archivo", nombre: "Archivo", es: /^\/archivo/ },
-  { href: "/ajustes", nombre: "Ajustes", es: /^\/ajustes/ },
-];
 export function Navegacion() {
   const ruta = usePathname();
-  return SITIOS.map((s) => (
-    <Link
-      key={s.href}
-      href={s.href}
-      aria-current={s.es.test(ruta) ? "page" : undefined}
-    >
-      {s.nombre}
-    </Link>
-  ));
+  const aqui = (es: boolean) => (es ? "page" : undefined);
+  return (
+    <>
+      <Link href="/" aria-current={aqui(ruta === "/")}>
+        Añadir
+      </Link>
+      <Link
+        href="/registro"
+        aria-current={aqui(/^\/(registro|trimestre)/.test(ruta))}
+      >
+        Registro
+      </Link>
+      <Link
+        href="/ajustes"
+        aria-label="Ajustes"
+        title="Ajustes"
+        aria-current={aqui(ruta === "/ajustes")}
+      >
+        <Settings size={20} aria-hidden />
+      </Link>
+    </>
+  );
 }
