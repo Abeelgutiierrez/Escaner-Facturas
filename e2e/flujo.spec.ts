@@ -243,6 +243,10 @@ test("ciclo completo de un trimestre", async ({ page }) => {
     const disparar = page.getByRole("button", { name: "Hacer la foto" });
     await expect(disparar).toBeEnabled();
     await expect(disparar).toBeInViewport({ ratio: 1 });
+    // La imagen de la cámara se ve grande, sea cual sea su resolución.
+    expect(
+      (await page.locator(".visor").boundingBox())!.height,
+    ).toBeGreaterThan(300);
     await accesible(page);
     await foto(page, "08-camara");
     await disparar.click();

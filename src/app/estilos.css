@@ -752,6 +752,13 @@ code {
   );
   pointer-events: none;
 }
+.visor {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: calc(100dvh - 300px);
+  background: #000;
+  object-fit: contain;
+}
 .dialogo:has(.visor) {
   width: min(760px, calc(100vw - 32px));
 }
@@ -772,6 +779,10 @@ code {
   padding: 11px 4px;
   color: inherit;
   text-decoration: none;
+}
+.lista li > a:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .lista span:first-child {
   min-width: 0;
