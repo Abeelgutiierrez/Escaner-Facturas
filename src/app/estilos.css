@@ -1169,6 +1169,13 @@ input[aria-invalid="true"] {
 
 /* ── Móvil */
 @media (max-width: 900px) {
+  /* Los datos y el botón de guardar, a la vez; la factura, justo debajo. */
+  .mesa:has(.ficha) .documento {
+    order: 1;
+  }
+  .mesa:not(:has(.ficha)) .lienzo {
+    max-height: 38svh;
+  }
   .mesa {
     grid-template-columns: minmax(0, 1fr);
   }

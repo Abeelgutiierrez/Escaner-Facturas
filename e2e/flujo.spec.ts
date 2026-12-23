@@ -408,6 +408,19 @@ test("en el móvil todo cabe y se puede hacer una foto", async ({ browser }) => 
   await sinDesborde(page);
   await accesible(page);
   await foto(page, "24-movil-factura");
+  // En un móvil pequeño, los datos se ven enteros sin tapar ni desplazar.
+  await page.setViewportSize({ width: 375, height: 667 });
+  const abajo = await page
+    .locator(".destino")
+    .evaluate((e) => e.getBoundingClientRect().bottom);
+  const barra = await page
+    .locator(".barra-acciones")
+    .evaluate((e) => e.getBoundingClientRect());
+  expect(abajo).toBeLessThanOrEqual(barra.top);
+  expect(barra.bottom).toBeLessThanOrEqual(667);
+  if (capturas)
+    await page.screenshot({ path: `${capturas}/26-movil-bajo.png` });
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.getByRole("button", { name: "Corregir" }).click();
   await sinDesborde(page);
   await foto(page, "25-movil-corregir");
