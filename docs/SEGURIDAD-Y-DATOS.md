@@ -1,0 +1,32 @@
+# Seguridad y datos
+
+## Qué se guarda y dónde
+
+Todo está en el servidor del negocio, en `/app/data`: la base de datos, los archivos de las facturas, las carpetas de los trimestres y las copias diarias. No hay analítica ni servicios de terceros en la web.
+
+## Qué sale del servidor
+
+Al subir una factura, su imagen o PDF se envía a la API de Anthropic para leerla, junto con el nombre y el NIF del negocio. Las facturas añadidas a mano no se envían. En modo demostración no se envía nada.
+
+El modelo por defecto exige que Anthropic conserve los datos 30 días. Si rechaza una factura por sus filtros de seguridad, la petición pasa a otro modelo de Anthropic.
+
+Las facturas contienen datos personales. Antes de usarlo con un cliente conviene que un profesional revise:
+
+- que Anthropic y quien aloje el servidor figuran como encargados del tratamiento, y la transferencia internacional;
+- el registro de actividades y la información a los interesados del negocio;
+- cuánto tiempo hay que conservar las facturas. La aplicación no borra nada por su cuenta.
+
+## Medidas
+
+- Acceso con contraseña, sesiones firmadas de 30 días y límite de intentos por IP.
+- Todas las páginas, archivos y rutas de la API exigen sesión, salvo la de entrada y `/api/health`.
+- Las acciones que cambian datos solo se aceptan desde la propia web.
+- Los archivos se comprueban por su contenido, no por su nombre, con un máximo de 20 MB.
+- El texto de las facturas se trata como datos: no puede dar órdenes a la IA ni convertirse en fórmulas del Excel. Y nada se importa sin que una persona lo confirme.
+- Política de seguridad de contenido y cabeceras de protección. El contenedor no se ejecuta como administrador.
+
+## Lo que depende de quien la instala
+
+- HTTPS, una contraseña larga y el servidor al día.
+- Guardar copias completas fuera del servidor. **No van cifradas**: trátalas como las propias facturas.
+- Es una contraseña por negocio: no hay usuarios separados ni registro de quién hizo cada cambio.

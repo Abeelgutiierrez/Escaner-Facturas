@@ -116,10 +116,7 @@ export function comprobar(
         : "Sin NIF del proveedor no podrás deducir este IVA.",
     );
   else if (nif === normalizarNif(contexto.nifNegocio))
-    aviso(
-      "nif",
-      `Este es el NIF de tu negocio. Aquí va el del ${quien}.`,
-    );
+    aviso("nif", `Este es el NIF de tu negocio. Aquí va el del ${quien}.`);
   else if (pareceExtranjero(nif))
     aviso(
       "nif",
@@ -143,7 +140,10 @@ export function comprobar(
     error("lineas", "Completa la base, el porcentaje y el importe de IVA.");
   for (const l of d.lineas) {
     if (l.tipo !== null && !TIPOS_HABITUALES.includes(l.tipo))
-      aviso("lineas", `El ${porcentaje(l.tipo)} no es un tipo de IVA habitual.`);
+      aviso(
+        "lineas",
+        `El ${porcentaje(l.tipo)} no es un tipo de IVA habitual.`,
+      );
     if (l.base === null || l.tipo === null || l.cuota === null) continue;
     const esperada = cuotaDe(l.base, l.tipo);
     // Margen para tickets que redondean artículo por artículo.
@@ -171,7 +171,8 @@ export function cambiarTipo(
   lectura: Lectura | null,
 ): Datos {
   if (d.tipo === tipo) return d;
-  const otra = lectura && (tipo === "emitida" ? lectura.receptor : lectura.emisor);
+  const otra =
+    lectura && (tipo === "emitida" ? lectura.receptor : lectura.emisor);
   return {
     ...d,
     tipo,

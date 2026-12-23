@@ -45,14 +45,15 @@ const deRegistro = (r: Registro): Factura => ({
 export const facturasDe = (trimestreId: number) =>
   (
     db()
-      .prepare("SELECT * FROM facturas WHERE trimestre_id = ? ORDER BY creada, rowid")
+      .prepare(
+        "SELECT * FROM facturas WHERE trimestre_id = ? ORDER BY creada, rowid",
+      )
       .all(trimestreId) as Registro[]
   ).map(deRegistro);
 
 export function buscarFactura(id: string): Factura | null {
   const r = db().prepare("SELECT * FROM facturas WHERE id = ?").get(id) as
-    | Registro
-    | undefined;
+    Registro | undefined;
   return r ? deRegistro(r) : null;
 }
 export function factura(id: string): Factura {
@@ -71,7 +72,10 @@ function clave(d: Datos) {
 }
 
 export type Duplicada = { id: string; texto: string };
-export function buscarDuplicada(d: Datos, excepto: string | null): Duplicada | null {
+export function buscarDuplicada(
+  d: Datos,
+  excepto: string | null,
+): Duplicada | null {
   const c = clave(d);
   if (!c) return null;
   const r = db()
@@ -120,18 +124,26 @@ export function subirFactura(
 ): Factura {
   trimestreAbierto(trimestreId);
   if (!contenido.length)
-    throw new ErrorUsuario("El archivo está vacío. Vuelve a guardarlo y súbelo otra vez.");
+    throw new ErrorUsuario(
+      "El archivo está vacío. Vuelve a guardarlo y súbelo otra vez.",
+    );
   if (contenido.length > MAX_BYTES)
-    throw new ErrorUsuario("El archivo pesa más de 20 MB. Súbelo con menos calidad.");
+    throw new ErrorUsuario(
+      "El archivo pesa más de 20 MB. Súbelo con menos calidad.",
+    );
   const mime = tipoReal(contenido);
   if (!mime)
-    throw new ErrorUsuario("Formato no admitido. Sube un PDF o una foto JPG, PNG o WEBP.");
+    throw new ErrorUsuario(
+      "Formato no admitido. Sube un PDF o una foto JPG, PNG o WEBP.",
+    );
   if (
     mime === "application/pdf" &&
     // Un PDF con contraseña declara /Encrypt en su índice final.
     contenido.subarray(-4096).includes("/Encrypt")
   )
-    throw new ErrorUsuario("Este PDF está protegido. Guárdalo sin contraseña y vuelve a subirlo.");
+    throw new ErrorUsuario(
+      "Este PDF está protegido. Guárdalo sin contraseña y vuelve a subirlo.",
+    );
   const sha256 = createHash("sha256").update(contenido).digest("hex");
   const repetida = db()
     .prepare("SELECT trimestre_id FROM facturas WHERE sha256 = ?")
@@ -185,17 +197,23 @@ export function volverALeer(id: string) {
   const f = factura(id);
   trimestreAbierto(f.trimestreId);
   if (!f.archivo)
-    throw new ErrorUsuario("Esta factura se añadió a mano: no hay archivo que leer.");
+    throw new ErrorUsuario(
+      "Esta factura se añadió a mano: no hay archivo que leer.",
+    );
   if (f.estado === "importada")
     throw new ErrorUsuario("Esta factura ya está importada.", 409);
   db()
-    .prepare("UPDATE facturas SET estado = 'leyendo', error = NULL WHERE id = ?")
+    .prepare(
+      "UPDATE facturas SET estado = 'leyendo', error = NULL WHERE id = ?",
+    )
     .run(id);
 }
 export const idsPorLeer = () =>
   (
     db()
-      .prepare("SELECT id FROM facturas WHERE estado = 'leyendo' ORDER BY creada, rowid")
+      .prepare(
+        "SELECT id FROM facturas WHERE estado = 'leyendo' ORDER BY creada, rowid",
+      )
       .all() as { id: string }[]
   ).map((r) => r.id);
 

@@ -46,9 +46,7 @@ export const numero = (centimos: number) =>
   formatoEuros.format(centimos / 100).replace("-", "−");
 /** «1234,56», para rellenar un campo de texto. */
 export const paraCampo = (centesimas: number | null) =>
-  centesimas === null
-    ? ""
-    : (centesimas / 100).toFixed(2).replace(".", ",");
+  centesimas === null ? "" : (centesimas / 100).toFixed(2).replace(".", ",");
 /** «21 %» o «7,5 %» */
 export const porcentaje = (centesimas: number) =>
   `${String(centesimas / 100).replace(".", ",")} %`;

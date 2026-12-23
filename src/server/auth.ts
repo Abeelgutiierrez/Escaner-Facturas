@@ -20,7 +20,8 @@ export const DIAS_SESION = 30;
 export const contrasena = () => process.env.PANEL_PASSWORD || "";
 function secreto() {
   let s = process.env.SESSION_SECRET || ajuste("secreto_sesion");
-  if (!s) guardarAjuste("secreto_sesion", (s = randomBytes(32).toString("hex")));
+  if (!s)
+    guardarAjuste("secreto_sesion", (s = randomBytes(32).toString("hex")));
   return createHash("sha256").update(`${s}:${contrasena()}`).digest();
 }
 const firmar = (texto: string) =>

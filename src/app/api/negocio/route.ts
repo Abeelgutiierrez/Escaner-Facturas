@@ -21,7 +21,9 @@ export const PUT = ruta(async (peticion) => {
   const { nombre, nif, periodo } = Entrada.parse(await peticion.json());
   if (!nombre) throw new ErrorUsuario("Escribe el nombre del negocio.");
   if (!nifValido(nif))
-    throw new ErrorUsuario("El NIF no es correcto. Revisa los números y la letra.");
+    throw new ErrorUsuario(
+      "El NIF no es correcto. Revisa los números y la letra.",
+    );
   const trimestreId = db().transaction(() => {
     const primeraVez = !negocio();
     guardarAjuste("negocio_nombre", nombre);

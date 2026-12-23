@@ -4,7 +4,9 @@ import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 export type EntradaZip = { nombre: string; ruta: string };
 
 /** ZIP en streaming: lee los archivos de uno en uno para no cargarlos todos en memoria. */
-export function zipEnStreaming(entradas: EntradaZip[]): ReadableStream<Uint8Array> {
+export function zipEnStreaming(
+  entradas: EntradaZip[],
+): ReadableStream<Uint8Array> {
   let i = 0;
   let zip: Zip;
   return new ReadableStream<Uint8Array>({

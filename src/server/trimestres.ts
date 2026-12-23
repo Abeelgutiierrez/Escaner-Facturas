@@ -13,7 +13,9 @@ const COLUMNAS = "id, anio, numero, nombre, estado, creado, cerrado, carpeta";
 /** Todos los trimestres, del más reciente al más antiguo. */
 export const listarTrimestres = () =>
   db()
-    .prepare(`SELECT ${COLUMNAS} FROM trimestres ORDER BY anio DESC, numero DESC`)
+    .prepare(
+      `SELECT ${COLUMNAS} FROM trimestres ORDER BY anio DESC, numero DESC`,
+    )
     .all() as Trimestre[];
 
 export function trimestre(id: number): Trimestre {
@@ -71,6 +73,9 @@ export function borrarTrimestre(id: number) {
     .prepare("SELECT count(*) AS n FROM facturas WHERE trimestre_id = ?")
     .get(id) as { n: number };
   if (n.n)
-    throw new ErrorUsuario("Solo se puede borrar un trimestre sin facturas.", 409);
+    throw new ErrorUsuario(
+      "Solo se puede borrar un trimestre sin facturas.",
+      409,
+    );
   db().prepare("DELETE FROM trimestres WHERE id = ?").run(id);
 }

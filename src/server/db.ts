@@ -44,6 +44,8 @@ const MIGRACIONES = [
    CREATE INDEX facturas_sha256 ON facturas (sha256);`,
 ];
 
+export const VERSION_DB = MIGRACIONES.length;
+
 export function abrir(archivo: string) {
   if (archivo !== ":memory:")
     fs.mkdirSync(path.dirname(archivo), { recursive: true });
@@ -63,7 +65,25 @@ export function abrir(archivo: string) {
 const memoria = globalThis as unknown as { anaxDb?: Database.Database };
 export const rutaDb = () => path.join(carpetaDatos(), "facturas.db");
 /** Una sola conexión por proceso (cada instalación da servicio a un negocio). */
-export const db = () => (memoria.anaxDb ??= abrir(rutaDb()));
+export const db = () => {
+  if (!memoria.anaxDb) {
+    aplicarRestauracion();
+    memoria.anaxDb = abrir(rutaDb());
+  }
+  return memoria.anaxDb;
+};
+
+/** Cambia la base de datos por la que dejó preparada scripts/restaurar.mjs. */
+function aplicarRestauracion() {
+  const preparada = `${rutaDb()}.restaurar`;
+  if (!fs.existsSync(preparada)) return;
+  const marca = new Date().toISOString().replace(/[:.]/g, "-");
+  // Los -wal y -shm pertenecen a la base de datos anterior: se apartan con ella.
+  for (const sufijo of ["", "-wal", "-shm"])
+    if (fs.existsSync(rutaDb() + sufijo))
+      fs.renameSync(rutaDb() + sufijo, `${rutaDb()}.antes-${marca}${sufijo}`);
+  fs.renameSync(preparada, rutaDb());
+}
 /** Cierra la conexión (pruebas). */
 export function cerrarDb() {
   memoria.anaxDb?.close();

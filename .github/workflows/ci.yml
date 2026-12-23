@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  comprobar:
+    name: Lint, tipos y pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
+
+  navegador:
+    name: Pruebas de navegador
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright
+          path: test-results
+          retention-days: 7
+
+  instalacion:
+    name: Instalación con Docker
+    runs-on: ubuntu-latest
+    env:
+      CLAVE: "cl$ve de 'prueba' #1"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Instalar como en un servidor nuevo
+        # Contraseña con símbolos a propósito: tiene que llegar intacta a la aplicación.
+        run: printf '%s\n\n\n' "$CLAVE" | sh instalar.sh
+      - name: Responde y deja entrar
+        run: |
+          curl -fsS localhost:3000/api/health
+          curl -fsS -o /dev/null -c galletas -H 'Origin: http://localhost:3000' --data-urlencode "contrasena=$CLAVE" localhost:3000/api/auth/entrar
+          grep -q anax_facturas galletas
+          curl -fsS -b galletas -X PUT -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
+            -d '{"nombre":"Prueba","nif":"12345678Z","periodo":{"anio":2026,"numero":1}}' localhost:3000/api/negocio
+          curl -fsS -b galletas localhost:3000/api/trimestres/1/excel -o libro.xlsx
+          unzip -t libro.xlsx
+      - name: Los datos sobreviven a un reinicio y se puede volver a una copia
+        run: |
+          docker compose restart facturas
+          sleep 5
+          curl -fsS -b galletas localhost:3000/api/trimestres/1/excel -o /dev/null
+          docker compose exec -T facturas node scripts/restaurar.mjs "$(date -u +%F)"

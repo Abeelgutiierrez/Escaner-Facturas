@@ -9,7 +9,11 @@ const DIARIA = /^facturas-\d{4}-\d{2}-\d{2}\.db$/;
 
 export const listarCopias = () =>
   fs.existsSync(carpeta())
-    ? fs.readdirSync(carpeta()).filter((f) => DIARIA.test(f)).sort().reverse()
+    ? fs
+        .readdirSync(carpeta())
+        .filter((f) => DIARIA.test(f))
+        .sort()
+        .reverse()
     : [];
 
 /** Copia consistente de la base de datos aunque se esté usando. */
@@ -37,7 +41,10 @@ export async function copiaCompleta(): Promise<EntradaZip[]> {
   for (const sub of ["documentos", "trimestres"]) {
     const raiz = path.join(carpetaDatos(), sub);
     if (!fs.existsSync(raiz)) continue;
-    for (const e of fs.readdirSync(raiz, { recursive: true, withFileTypes: true }))
+    for (const e of fs.readdirSync(raiz, {
+      recursive: true,
+      withFileTypes: true,
+    }))
       if (e.isFile()) {
         const ruta = path.join(e.parentPath, e.name);
         entradas.push({
@@ -50,8 +57,7 @@ export async function copiaCompleta(): Promise<EntradaZip[]> {
 }
 
 export function programarCopias() {
-  const hacer = () =>
-    copiaDiaria().catch((e) => console.error("[copias]", e));
+  const hacer = () => copiaDiaria().catch((e) => console.error("[copias]", e));
   void hacer();
   setInterval(hacer, 60 * 60 * 1000).unref();
 }

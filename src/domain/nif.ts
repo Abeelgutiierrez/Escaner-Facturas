@@ -9,7 +9,8 @@ export function normalizarNif(nif: string) {
 /** Comprueba formato y dígito o letra de control de un NIF español (DNI, NIE o NIF de entidad). */
 export function nifValido(nif: string) {
   const n = normalizarNif(nif);
-  if (/^\d{8}[A-Z]$/.test(n)) return LETRAS[Number(n.slice(0, 8)) % 23] === n[8];
+  if (/^\d{8}[A-Z]$/.test(n))
+    return LETRAS[Number(n.slice(0, 8)) % 23] === n[8];
   if (/^[XYZ]\d{7}[A-Z]$/.test(n))
     return LETRAS[Number("XYZ".indexOf(n[0]) + n.slice(1, 8)) % 23] === n[8];
   if (/^[KLM]\d{7}[A-Z]$/.test(n))

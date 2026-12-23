@@ -52,13 +52,23 @@ const ESTILOS = {
   euros: [0, 0, 1, EUROS, ""],
   pct: [0, 0, 1, PCT, ""],
   pct1: [0, 0, 1, PCT1, ""],
-  enlace: [5, 0, 1, 49, ""],
+  pctIzq: [0, 0, 1, PCT, "left"],
+  pct1Izq: [0, 0, 1, PCT1, "left"],
+  enlace: [5, 0, 1, 49, "left"],
   total: [3, 3, 2, 0, ""],
   totalEuros: [3, 3, 2, EUROS, ""],
   resultado: [6, 4, 2, 0, ""],
   resultadoEuros: [6, 4, 2, EUROS, ""],
 } as const;
 export type Estilo = keyof typeof ESTILOS;
+/** Alto de fila (puntos) de los estilos con letra más grande. */
+const ALTOS: Partial<Record<Estilo, number>> = {
+  titulo: 28,
+  resultado: 24,
+  resultadoEuros: 24,
+  cabecera: 20,
+  cabeceraNum: 20,
+};
 const NOMBRES = Object.keys(ESTILOS) as Estilo[];
 
 export type Celda = {
@@ -102,7 +112,8 @@ export const serie = (iso: string) =>
 
 const CABECERA = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n`;
 const NS = `xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`;
-const REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const REL =
+  "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const PAQ = "http://schemas.openxmlformats.org/package/2006";
 
 function hojaXml(h: Hoja, activa: boolean) {
@@ -117,12 +128,17 @@ function hojaXml(h: Hoja, activa: boolean) {
           if (c.enlace) enlaces.push({ ref, destino: c.enlace });
           if (c.f)
             return `<c r="${ref}"${s}><f>${xml(c.f)}</f><v>${c.v ?? 0}</v></c>`;
-          if (typeof c.v === "number") return `<c r="${ref}"${s}><v>${c.v}</v></c>`;
+          if (typeof c.v === "number")
+            return `<c r="${ref}"${s}><v>${c.v}</v></c>`;
           if (!c.v) return `<c r="${ref}"${s}/>`;
           return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xml(c.v)}</t></is></c>`;
         })
         .join("");
-      return `<row r="${r + 1}">${celdas}</row>`;
+      const alto = Math.max(
+        17,
+        ...fila.map((c) => ALTOS[c?.s ?? "normal"] ?? 0),
+      );
+      return `<row r="${r + 1}" ht="${alto}" customHeight="1">${celdas}</row>`;
     })
     .join("");
   const panel = h.fijas
@@ -154,7 +170,7 @@ function hojaXml(h: Hoja, activa: boolean) {
 function estilosXml() {
   const xfs = NOMBRES.map((n) => {
     const [fuente, fondo, borde, formato, alinear] = ESTILOS[n];
-    return `<xf numFmtId="${formato}" fontId="${fuente}" fillId="${fondo}" borderId="${borde}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${alinear ? ` horizontal="${alinear}"` : ""}/></xf>`;
+    return `<xf numFmtId="${formato}" fontId="${fuente}" fillId="${fondo}" borderId="${borde}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${alinear ? ` horizontal="${alinear}"` : ""}${n === "enlace" ? ' indent="1"' : ""}/></xf>`;
   });
   return (
     `${CABECERA}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
@@ -185,7 +201,9 @@ export function crearXlsx(hojas: Hoja[]): Uint8Array {
               ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xml(h.nombre)}'!${h.filtro.replace(/([A-Z]+)(\d+)/g, "$$$1$$$2")}</definedName>`
               : "",
           )
-          .join("")}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
+          .join(
+            "",
+          )}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
     ),
     "xl/_rels/workbook.xml.rels": strToU8(
       `${CABECERA}<Relationships xmlns="${PAQ}/relationships">${hojas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${n + 1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`,

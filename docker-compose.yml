@@ -1,0 +1,31 @@
+# Servidor propio:  docker compose up -d --build
+# Con dominio y HTTPS automático:  docker compose --profile https up -d --build
+# Los valores van en .env (ver .env.example). instalar.sh lo hace todo.
+name: anax-facturas
+services:
+  facturas:
+    build: .
+    image: anax-facturas:latest
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${PUERTO:-3000}:3000"
+    volumes:
+      - datos:/app/data
+
+  caddy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMINIO:-localhost} --to facturas:3000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy:/data
+    depends_on:
+      - facturas
+
+volumes:
+  datos:
+  caddy:

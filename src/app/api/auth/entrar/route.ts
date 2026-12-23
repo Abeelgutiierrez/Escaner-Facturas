@@ -30,7 +30,8 @@ export async function POST(peticion: NextRequest) {
     sameSite: "lax",
     secure:
       peticion.nextUrl.protocol === "https:" ||
-      peticion.headers.get("x-forwarded-proto")?.split(",")[0].trim() === "https",
+      peticion.headers.get("x-forwarded-proto")?.split(",")[0].trim() ===
+        "https",
     path: "/",
     maxAge: DIAS_SESION * 86_400,
   });

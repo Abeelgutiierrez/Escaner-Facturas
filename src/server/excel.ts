@@ -106,7 +106,7 @@ function libro(
     ...(enlaces
       ? [
           {
-            titulo: "Factura",
+            titulo: "  Factura",
             ancho: 44,
             celda: (f: Fila): Celda => {
               const destino = f.primera && enlaces.get(f.factura.id);
@@ -224,7 +224,7 @@ export function crearExcel(
       s: "euros",
     });
     filasResumen.push([
-      { ...pct(p.tipo), s: p.tipo % 100 ? "pct1" : "pct" },
+      { ...pct(p.tipo), s: p.tipo % 100 ? "pct1Izq" : "pctIzq" },
       suma(rep, "Base imponible", p.baseRepercutida),
       suma(rep, "Importe IVA", p.repercutido),
       suma(sop, "Base imponible", p.baseSoportada),
@@ -250,13 +250,11 @@ export function crearExcel(
           ["D", t.baseSoportada],
           ["E", t.soportado],
         ] as const
-      ).map(
-        ([L, v]): Celda => ({
-          f: `SUM(${L}${inicio}:${L}${fin})`,
-          v: eur(v),
-          s: "totalEuros",
-        }),
-      ),
+      ).map(([L, v]): Celda => ({
+        f: `SUM(${L}${inicio}:${L}${fin})`,
+        v: eur(v),
+        s: "totalEuros",
+      })),
     ]);
   filasResumen.push(
     [],

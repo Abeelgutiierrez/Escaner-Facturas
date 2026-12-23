@@ -60,7 +60,10 @@ export const ok = (datos: object = {}) =>
   NextResponse.json(datos, { headers: { "Cache-Control": "no-store" } });
 
 /** Cabecera de descarga con nombre en español (tildes, ñ). */
-export function descarga(nombre: string, modo: "attachment" | "inline" = "attachment") {
+export function descarga(
+  nombre: string,
+  modo: "attachment" | "inline" = "attachment",
+) {
   const ascii = nombre
     .normalize("NFD")
     .replace(/[^\x20-\x7e]/g, "")

@@ -5,3 +5,4 @@
 *.woff2 binary
 *.pdf binary
 *.xlsx binary
+*.sh text eol=lf

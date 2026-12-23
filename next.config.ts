@@ -5,6 +5,7 @@ const config: NextConfig = {
   output: "standalone",
   serverExternalPackages: ["better-sqlite3"],
   devIndicators: false,
+  agentRules: false,
   poweredByHeader: false,
   async headers() {
     return [

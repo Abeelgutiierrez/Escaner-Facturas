@@ -2,13 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Factura } from "@/domain/factura";
 import type { Trimestre } from "@/domain/trimestre";
-import {
-  carpetaDatos,
-  db,
-  negocio,
-  rutaDocumento,
-  rutaTrimestre,
-} from "./db";
+import { carpetaDatos, db, negocio, rutaDocumento, rutaTrimestre } from "./db";
 import { ErrorUsuario } from "./errores";
 import { crearExcel } from "./excel";
 import { facturasDe } from "./facturas";
@@ -25,7 +19,8 @@ export const nombreSeguro = (s: string, max = 80) =>
     .replace(/[. ]+$/, "")
     .replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, "$1_") || "sin nombre";
 
-export const nombreExcel = (t: Trimestre) => `IVA ${nombreSeguro(t.nombre)}.xlsx`;
+export const nombreExcel = (t: Trimestre) =>
+  `IVA ${nombreSeguro(t.nombre)}.xlsx`;
 
 /** Dónde queda cada factura dentro de la carpeta: «Facturas emitidas/2026-01-12 F-001 Cliente.pdf». */
 export function rutasEnCarpeta(facturas: Factura[]) {

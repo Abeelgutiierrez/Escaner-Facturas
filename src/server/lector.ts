@@ -194,7 +194,8 @@ export function decidirTipo(emisor: Parte, receptor: Parte, negocio: Negocio) {
   if (es(emisor) !== es(receptor))
     return { tipo: es(emisor) ? "emitida" : "recibida", seguro: true } as const;
   const propio = nombreSimple(negocio.nombre);
-  const parece = (p: Parte) => Boolean(propio) && nombreSimple(p.nombre) === propio;
+  const parece = (p: Parte) =>
+    Boolean(propio) && nombreSimple(p.nombre) === propio;
   if (parece(emisor) !== parece(receptor))
     return {
       tipo: parece(emisor) ? "emitida" : "recibida",
@@ -228,7 +229,9 @@ export function interpretar(
   }));
   const avisos: string[] = [];
   if (!r.es_factura)
-    avisos.push("Este documento no parece una factura. Si no lo es, descártalo.");
+    avisos.push(
+      "Este documento no parece una factura. Si no lo es, descártalo.",
+    );
   if (r.varias_facturas)
     avisos.push(
       "Este archivo parece contener varias facturas. Sube cada una por separado.",
@@ -262,8 +265,12 @@ export function interpretar(
  * devuelven datos inventados y se avisa.
  */
 async function simular({ contenido }: Archivo) {
-  await new Promise((r) => setTimeout(r, Number(process.env.LECTOR_ESPERA ?? 900)));
-  const marca = /ANAX-EJEMPLO:([A-Za-z0-9+/=]+)/.exec(contenido.toString("latin1"));
+  await new Promise((r) =>
+    setTimeout(r, Number(process.env.LECTOR_ESPERA ?? 900)),
+  );
+  const marca = /ANAX-EJEMPLO:([A-Za-z0-9+/=]+)/.exec(
+    contenido.toString("latin1"),
+  );
   if (marca)
     return {
       respuesta: RespuestaSchema.parse(

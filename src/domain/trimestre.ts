@@ -56,7 +56,10 @@ export function plazo303({ anio, numero }: Periodo) {
   ][numero - 1];
 }
 
-const MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ");
+const MESES =
+  "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(
+    " ",
+  );
 /** «enero a marzo» */
 export const meses = ({ numero }: Periodo) =>
   `${MESES[(numero - 1) * 3]} a ${MESES[(numero - 1) * 3 + 2]}`;
