@@ -15,6 +15,15 @@ const foto = async (page: Page, nombre: string) => {
 const accesible = async (page: Page) => {
   // Al cambiar de página, Next.js deja el título vacío un instante.
   await expect(page).toHaveTitle(/ANAX/);
+  // A medio aparecer, un diálogo no tiene su contraste final.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => {})),
+    ).then(() => {}),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .exclude("iframe")
