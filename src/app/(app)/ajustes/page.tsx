@@ -2,7 +2,9 @@ import { Download } from "lucide-react";
 import type { Metadata } from "next";
 import { FormularioNegocio } from "@/components/formulario-negocio";
 import { listarCopias } from "@/server/copias";
-import { lectorDisponible, modoSimulado } from "@/server/lector";
+import { CambiarContrasena } from "@/components/contrasena";
+import { MIN_CONTRASENA, modoAcceso } from "@/server/auth";
+import { lectorActivo } from "@/server/lector";
 import { exigirSesion } from "@/server/sesion";
 import { fechaCorta } from "@/domain/trimestre";
 
@@ -19,14 +21,37 @@ export default async function Ajustes() {
         <FormularioNegocio negocio={negocio} />
       </section>
       <section className="hoja">
-        <h2>Lectura automática</h2>
-        <p>
-          {modoSimulado()
-            ? "Modo demostración. Las facturas no se envían a ningún sitio."
-            : lectorDisponible()
-              ? "Activa. Cada factura se envía a Claude, la IA de Anthropic, para leer sus datos. Nada se importa hasta que tú lo confirmas."
-              : "Sin configurar. Puedes añadir facturas a mano. Para activarla hace falta la clave ANTHROPIC_API_KEY en el servidor."}
-        </p>
+        <h2>Lectura de facturas</h2>
+        {lectorActivo() === "ia" ? (
+          <p>
+            <b>Con IA.</b> Cada factura se envía a Claude, la IA de Anthropic,
+            para leer sus datos. Si no responde, se lee en este servidor.
+          </p>
+        ) : (
+          <>
+            <p>
+              <b>Gratuita, en este servidor.</b> Tus facturas no se envían a
+              ningún sitio y leerlas no cuesta nada. Va muy bien con los PDF y
+              las fotos nítidas; lo que no lee con seguridad te lo marca.
+            </p>
+            <p className="nota">
+              Con una clave de Anthropic en la variable{" "}
+              <code>ANTHROPIC_API_KEY</code> lee la IA, que entiende mejor las
+              fotos difíciles y los diseños raros. Tiene un coste por factura.
+            </p>
+          </>
+        )}
+      </section>
+      <section className="hoja">
+        <h2>Contraseña</h2>
+        {modoAcceso() === "guardada" ? (
+          <CambiarContrasena minimo={MIN_CONTRASENA} />
+        ) : (
+          <p>
+            La fija la variable <code>PANEL_PASSWORD</code> del servidor.
+            Cámbiala allí y vuelve a desplegar.
+          </p>
+        )}
       </section>
       <section className="hoja">
         <h2>Copia de seguridad</h2>

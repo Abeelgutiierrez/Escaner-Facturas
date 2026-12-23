@@ -2,12 +2,16 @@ import {
   createHash,
   createHmac,
   randomBytes,
+  scryptSync,
   timingSafeEqual,
 } from "node:crypto";
-import { ajuste, guardarAjuste } from "./db";
+import { ajuste, guardarAjuste, negocio } from "./db";
+import { ErrorUsuario } from "./errores";
 
 /**
- * Acceso con una contraseña por negocio (PANEL_PASSWORD).
+ * Acceso con una contraseña por negocio. Se crea al abrir la aplicación por
+ * primera vez y se guarda cifrada (scrypt). Si existe PANEL_PASSWORD, manda
+ * ella: sirve para fijarla al desplegar o para volver a entrar si se olvida.
  *
  * La cookie guarda una caducidad firmada. La clave de firma sale de un secreto
  * y de la contraseña: si cambia la contraseña, se cierran todas las sesiones.
@@ -16,13 +20,42 @@ import { ajuste, guardarAjuste } from "./db";
  */
 export const COOKIE = "anax_facturas";
 export const DIAS_SESION = 30;
+export const MIN_CONTRASENA = 8;
 
-export const contrasena = () => process.env.PANEL_PASSWORD || "";
+const deEntorno = () => process.env.PANEL_PASSWORD || "";
+const guardada = () => ajuste("contrasena");
+/**
+ * - «entorno»: la fija PANEL_PASSWORD.
+ * - «guardada»: la creó la persona al estrenar la aplicación.
+ * - «crear»: instalación sin estrenar; quien entra la crea.
+ * - «falta»: hay datos y ninguna contraseña. No se deja crear una, para que
+ *   nadie se quede con los datos de otro.
+ */
+export function modoAcceso(): "entorno" | "guardada" | "crear" | "falta" {
+  if (deEntorno()) return "entorno";
+  if (guardada()) return "guardada";
+  return negocio() ? "falta" : "crear";
+}
+const cifrar = (clave: string, sal: string) =>
+  scryptSync(clave.normalize("NFC"), sal, 32).toString("hex");
+export function guardarContrasena(nueva: string) {
+  if (nueva.length < MIN_CONTRASENA)
+    throw new ErrorUsuario(
+      `La contraseña debe tener al menos ${MIN_CONTRASENA} caracteres.`,
+    );
+  if (nueva.length > 200)
+    throw new ErrorUsuario("La contraseña es demasiado larga.");
+  const sal = randomBytes(16).toString("hex");
+  guardarAjuste("contrasena", `${sal}:${cifrar(nueva, sal)}`);
+}
+
 function secreto() {
   let s = process.env.SESSION_SECRET || ajuste("secreto_sesion");
   if (!s)
     guardarAjuste("secreto_sesion", (s = randomBytes(32).toString("hex")));
-  return createHash("sha256").update(`${s}:${contrasena()}`).digest();
+  return createHash("sha256")
+    .update(`${s}:${deEntorno() || guardada() || ""}`)
+    .digest();
 }
 const firmar = (texto: string) =>
   createHmac("sha256", secreto()).update(texto).digest("base64url");
@@ -32,14 +65,19 @@ function iguales(a: string, b: string) {
   return timingSafeEqual(x, y);
 }
 
-export const contrasenaCorrecta = (candidata: string) =>
-  Boolean(contrasena()) && iguales(candidata, contrasena());
+export function contrasenaCorrecta(candidata: string) {
+  if (deEntorno()) return iguales(candidata, deEntorno());
+  const [sal, cifrada] = (guardada() ?? "").split(":");
+  return (
+    Boolean(cifrada) && iguales(cifrar(candidata.slice(0, 200), sal), cifrada)
+  );
+}
 export function crearSesion(ahora = Date.now()) {
   const caduca = String(ahora + DIAS_SESION * 86_400_000);
   return `${caduca}.${firmar(caduca)}`;
 }
 export function sesionValida(cookie: string | undefined, ahora = Date.now()) {
-  if (!contrasena() || !cookie) return false;
+  if (!cookie || !(deEntorno() || guardada())) return false;
   const [caduca, firma] = cookie.split(".");
   if (!caduca || !firma || !(Number(caduca) > ahora)) return false;
   return iguales(firma, firmar(caduca));

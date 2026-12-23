@@ -1,4 +1,4 @@
-// Compila y arranca la aplicación en modo demostración, con datos nuevos, para las pruebas e2e.
+// Compila y arranca la aplicación sin clave ni contraseña, con datos nuevos, para las pruebas e2e.
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, rmSync } from "node:fs";
 
@@ -9,9 +9,8 @@ mkdirSync(datos, { recursive: true });
 Object.assign(process.env, {
   NEXT_DIST_DIR: dist,
   DATA_DIR: datos,
-  PANEL_PASSWORD: "clave-de-prueba",
-  LECTOR: "simulado",
-  LECTOR_ESPERA: "300",
+  PANEL_PASSWORD: "",
+  LECTOR: "local",
 });
 const build = spawnSync("npx next build", { stdio: "inherit", shell: true });
 if (build.status) process.exit(build.status);

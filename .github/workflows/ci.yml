@@ -62,6 +62,20 @@ jobs:
           curl -fsS localhost:3000/api/health
           curl -fsS -o /dev/null -c galletas -H 'Origin: http://localhost:3000' --data-urlencode "contrasena=$CLAVE" localhost:3000/api/auth/entrar
           grep -q anax_facturas galletas
+      - name: Lee facturas dentro del contenedor, sin IA
+        # El ejemplo deja cuatro por leer: PDF, PDF escaneado y dos fotos.
+        run: |
+          curl -fsS -b galletas -X POST -H 'Origin: http://localhost:3000' localhost:3000/api/ejemplo
+          for i in $(seq 30); do
+            curl -fsS -b galletas localhost:3000/trimestre/3 -o pagina.html
+            grep -q 'Leyendo los datos' pagina.html || break
+            sleep 2
+          done
+          for quien in 'Clínica Dental Rovira' 'Gestoria Puig' 'El Cruce' 'Taverna del Raval'; do grep -q "$quien" pagina.html; done
+          docker stats --no-stream
+          curl -fsS -b galletas -X DELETE -H 'Origin: http://localhost:3000' localhost:3000/api/ejemplo
+      - name: Configura un negocio y descarga su Excel
+        run: |
           curl -fsS -b galletas -X PUT -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
             -d '{"nombre":"Prueba","nif":"12345678Z","periodo":{"anio":2026,"numero":1}}' localhost:3000/api/negocio
           curl -fsS -b galletas localhost:3000/api/trimestres/1/excel -o libro.xlsx

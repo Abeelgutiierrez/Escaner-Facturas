@@ -104,6 +104,8 @@ export function guardarAjuste(clave: string, valor: string) {
     .run(clave, valor);
 }
 
+/** Cliente o proveedor con el que ya se ha trabajado. */
+export type Contacto = { nombre: string; nif: string };
 export type Negocio = { nombre: string; nif: string };
 export function negocio(): Negocio | null {
   const nombre = ajuste("negocio_nombre");

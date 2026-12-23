@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Restaurar } from "@/components/restaurar";
 import { FormularioNegocio } from "@/components/formulario-negocio";
+import { VerEjemplo } from "@/components/ejemplo";
 import { Logo } from "@/components/marca";
 import { negocio } from "@/server/db";
 import { haySesion } from "@/server/sesion";
@@ -23,6 +24,7 @@ export default async function PrimeraVez() {
           negocio={{ nombre: "", nif: "" }}
           inicial={periodoPropuesto()}
         />
+        <VerEjemplo />
         <Restaurar />
       </section>
     </main>

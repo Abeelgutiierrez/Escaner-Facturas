@@ -22,11 +22,11 @@ entre_comillas() { # valor literal para .env
 }
 
 if [ ! -f .env ]; then
-  clave=
-  while [ ${#clave} -lt 10 ]; do
-    clave=$(secreto "Contraseña para entrar (mínimo 10 caracteres): ")
+  clave=$(secreto "Contraseña para entrar, mínimo 8 caracteres (Intro para crearla al abrir la aplicación): ")
+  while [ -n "$clave" ] && [ ${#clave} -lt 8 ]; do
+    clave=$(secreto "Demasiado corta. Mínimo 8 caracteres, o Intro: ")
   done
-  api=$(secreto "Clave de la API de Anthropic (Intro para añadirla más tarde): ")
+  api=$(secreto "Clave de la API de Anthropic, opcional (Intro para la lectura gratuita): ")
   printf 'Dominio, por ejemplo facturas.minegocio.es (Intro si no tienes): '
   read -r dominio || dominio=
   umask 077

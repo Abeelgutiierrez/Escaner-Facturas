@@ -77,13 +77,15 @@ export function restaurarCopia(zip: Uint8Array) {
     fs.mkdirSync(path.dirname(destino), { recursive: true });
     fs.writeFileSync(destino, archivos[n]);
   }
-  // Conserva el secreto de esta instalación para no cerrar la sesión en curso.
-  const secreto = ajuste("secreto_sesion");
+  // Conserva el acceso de esta instalación: la contraseña no cambia ni se cierra la sesión.
+  const acceso = ["secreto_sesion", "contrasena"].map(
+    (clave) => [clave, ajuste(clave)] as const,
+  );
   cerrarDb();
   for (const sufijo of ["-wal", "-shm"])
     fs.rmSync(rutaDb() + sufijo, { force: true });
   fs.renameSync(temporal, rutaDb());
-  if (secreto) guardarAjuste("secreto_sesion", secreto);
+  for (const [clave, valor] of acceso) if (valor) guardarAjuste(clave, valor);
   return db().prepare("SELECT count(*) AS facturas FROM facturas").get() as {
     facturas: number;
   };

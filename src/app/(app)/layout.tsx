@@ -1,7 +1,9 @@
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/marca";
-import { modoSimulado } from "@/server/lector";
+import { BarraEjemplo } from "@/components/ejemplo";
+import { Navegacion } from "@/components/navegacion";
+import { esEjemplo } from "@/server/ejemplo";
 import { exigirSesion } from "@/server/sesion";
 
 export const dynamic = "force-dynamic";
@@ -24,9 +26,7 @@ export default async function Aplicacion({
             <span>Facturas</span>
           </Link>
           <nav aria-label="Principal">
-            <Link href="/">Trimestre</Link>
-            <Link href="/archivo">Archivo</Link>
-            <Link href="/ajustes">Ajustes</Link>
+            <Navegacion />
             <form method="post" action="/api/auth/salir">
               <button aria-label="Cerrar sesión" title="Cerrar sesión">
                 <LogOut size={18} aria-hidden />
@@ -35,12 +35,7 @@ export default async function Aplicacion({
           </nav>
         </div>
       </header>
-      {modoSimulado() && (
-        <p className="demo">
-          Modo demostración: las facturas no se envían a la IA. Usa las de la
-          carpeta «ejemplos».
-        </p>
-      )}
+      {esEjemplo() && <BarraEjemplo />}
       <main id="contenido">{children}</main>
     </>
   );

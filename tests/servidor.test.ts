@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Datos } from "@/domain/factura";
 import {
   crearSesion,
+  guardarContrasena,
+  modoAcceso,
   contrasenaCorrecta,
   permitido,
   sesionValida,
@@ -20,7 +22,15 @@ import {
 } from "@/server/carpeta";
 import { atenderCola } from "@/server/cola";
 import { copiaCompleta, copiaDiaria, listarCopias } from "@/server/copias";
-import { ajuste, cerrarDb, guardarAjuste, rutaDocumento } from "@/server/db";
+import {
+  ajuste,
+  cerrarDb,
+  db,
+  guardarAjuste,
+  negocio,
+  rutaDocumento,
+} from "@/server/db";
+import { borrarEjemplo, cargarEjemplo } from "@/server/ejemplo";
 import { crearExcel } from "@/server/excel";
 import {
   eliminarFactura,
@@ -34,7 +44,7 @@ import {
 import {
   decidirTipo,
   interpretar,
-  leer,
+  leerConIa,
   type Respuesta,
 } from "@/server/lector";
 import { restaurarCopia } from "@/server/restaurar";
@@ -50,8 +60,8 @@ let dir: string;
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "anax-"));
   vi.stubEnv("DATA_DIR", dir);
-  vi.stubEnv("LECTOR", "simulado");
-  vi.stubEnv("LECTOR_ESPERA", "0");
+  vi.stubEnv("LECTOR", "");
+  vi.stubEnv("ANTHROPIC_API_KEY", "");
   vi.stubEnv("PANEL_PASSWORD", "clave");
   guardarAjuste("negocio_nombre", "Marina Soler Vidal");
   guardarAjuste("negocio_nif", "12345678Z");
@@ -80,7 +90,9 @@ const base: Datos = {
 const T1 = () => crearTrimestre({ anio: 2026, numero: 1 });
 async function leida(id: string) {
   atenderCola();
-  await vi.waitFor(() => expect(factura(id).estado).not.toBe("leyendo"));
+  await vi.waitFor(() => expect(factura(id).estado).not.toBe("leyendo"), {
+    timeout: 15_000,
+  });
   return factura(id);
 }
 
@@ -132,17 +144,27 @@ describe("subida y lectura", () => {
     expect(tipoReal(ejemplo("recibida-restaurante.jpg"))).toBe("image/jpeg");
   });
   test("si la lectura falla, la factura se conserva y se puede reintentar", async () => {
-    vi.stubEnv("LECTOR", "");
-    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const f = await leida(
-      subirFactura(T1().id, "a.pdf", ejemplo("emitida-web.pdf")).id,
+      subirFactura(T1().id, "a.pdf", Buffer.from("%PDF-1.7 roto")).id,
     );
     expect(f.estado).toBe("error");
     expect(f.error).toMatch(/a mano/);
-    vi.stubEnv("LECTOR", "simulado");
+    fs.writeFileSync(rutaDocumento(f.archivo!), ejemplo("emitida-web.pdf"));
     volverALeer(f.id);
     expect((await leida(f.id)).estado).toBe("por_revisar");
   });
+  test("con la IA caída se lee en el servidor y se avisa", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubEnv("ANTHROPIC_API_KEY", "x");
+    vi.stubEnv("ANTHROPIC_BASE_URL", "http://127.0.0.1:9");
+    const f = await leida(
+      subirFactura(T1().id, "a.pdf", ejemplo("emitida-web.pdf")).id,
+    );
+    expect(f.datos.total).toBe(127200);
+    expect(f.lectura).toMatchObject({ lector: "local" });
+    expect(f.lectura!.avisos[0]).toMatch(/sin IA/);
+  }, 20_000);
   test("borrar una factura borra su archivo", () => {
     const f = subirFactura(T1().id, "a.pdf", ejemplo("emitida-web.pdf"));
     eliminarFactura(f.id);
@@ -342,11 +364,10 @@ describe("lector con IA", () => {
     usage: { input_tokens: 1, output_tokens: 1 },
   });
   const pdf = { contenido: Buffer.from("%PDF-1"), mime: "application/pdf" };
-  beforeEach(() => vi.stubEnv("LECTOR", ""));
 
   test("envía el documento y devuelve los datos normalizados", async () => {
     const visto: { body?: Record<string, unknown>; headers?: Headers } = {};
-    const r = await leer(
+    const r = await leerConIa(
       pdf,
       NEGOCIO,
       cliente(200, mensaje(JSON.stringify(respuesta)), visto),
@@ -415,9 +436,9 @@ describe("lector con IA", () => {
     [200, mensaje("", "refusal"), /lectura ha fallado|no ha podido leer/],
   ])("explica el fallo %s", async (estado, cuerpo, texto) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(leer(pdf, NEGOCIO, cliente(estado, cuerpo))).rejects.toThrow(
-      texto,
-    );
+    await expect(
+      leerConIa(pdf, NEGOCIO, cliente(estado, cuerpo)),
+    ).rejects.toThrow(texto);
   });
   test("decide el tipo por NIF, por nombre o lo deja en duda", () => {
     const yo = { nombre: "Marina Soler Vidal", nif: "" };
@@ -429,7 +450,12 @@ describe("lector con IA", () => {
       tipo: "emitida",
       seguro: true,
     });
+    // Un ticket no dice quién compra, pero sí quién vende.
     expect(decidirTipo(otro, { nombre: "", nif: "" }, NEGOCIO)).toEqual({
+      tipo: "recibida",
+      seguro: true,
+    });
+    expect(decidirTipo(otro, { nombre: "Tercero", nif: "" }, NEGOCIO)).toEqual({
       tipo: "recibida",
       seguro: false,
     });
@@ -475,6 +501,47 @@ describe("acceso y copias", () => {
     expect(permitido("x", 1, 1000)).toBe(true);
     expect(permitido("x", 1, 1000)).toBe(false);
   });
+  test("la primera persona crea la contraseña; después hay que saberla", () => {
+    vi.stubEnv("PANEL_PASSWORD", "");
+    // Con datos y sin contraseña no se deja crear una.
+    expect(modoAcceso()).toBe("falta");
+    db().exec("DELETE FROM ajustes");
+    expect(modoAcceso()).toBe("crear");
+    expect(() => guardarContrasena("corta")).toThrow(/al menos 8/);
+    guardarContrasena("una clave larga");
+    expect(modoAcceso()).toBe("guardada");
+    expect(ajuste("contrasena")).not.toContain("larga");
+    expect(contrasenaCorrecta("una clave larga")).toBe(true);
+    expect(contrasenaCorrecta("una clave larg")).toBe(false);
+    expect(contrasenaCorrecta("")).toBe(false);
+    const s = crearSesion();
+    expect(sesionValida(s)).toBe(true);
+    guardarContrasena("otra clave larga");
+    expect(sesionValida(s)).toBe(false);
+    // PANEL_PASSWORD manda: permite volver a entrar si se olvida.
+    vi.stubEnv("PANEL_PASSWORD", "rescate");
+    expect(contrasenaCorrecta("rescate")).toBe(true);
+    expect(contrasenaCorrecta("otra clave larga")).toBe(false);
+  });
+  test("el negocio de ejemplo se carga entero y se borra sin dejar rastro", () => {
+    expect(() => cargarEjemplo()).toThrow(/ya tiene datos/);
+    expect(() => borrarEjemplo()).toThrow(/no es el de ejemplo/);
+    db().exec("DELETE FROM ajustes");
+    const { trimestreId } = cargarEjemplo();
+    expect(listarTrimestres().map((t) => t.estado)).toEqual([
+      "abierto",
+      "cerrado",
+      "cerrado",
+    ]);
+    const estados = facturasDe(trimestreId).map((f) => f.estado);
+    expect(estados.filter((e) => e === "leyendo")).toHaveLength(4);
+    expect(estados.filter((e) => e === "importada").length).toBeGreaterThan(5);
+    borrarEjemplo();
+    expect(listarTrimestres()).toEqual([]);
+    expect(negocio()).toBeNull();
+    expect(fs.readdirSync(path.join(dir, "documentos"))).toEqual([]);
+    expect(fs.readdirSync(path.join(dir, "trimestres"))).toEqual([]);
+  });
   test("copias diarias y copia completa", async () => {
     subirFactura(T1().id, "a.pdf", ejemplo("emitida-web.pdf"));
     for (let d = 1; d <= 16; d++)
@@ -494,7 +561,9 @@ describe("acceso y copias", () => {
       ejemplo("emitida-web.pdf"),
     );
     atenderCola();
-    await vi.waitFor(() => expect(factura(id).estado).toBe("por_revisar"));
+    await vi.waitFor(() => expect(factura(id).estado).toBe("por_revisar"), {
+      timeout: 15_000,
+    });
     const zip = new Uint8Array(
       await new Response(zipEnStreaming(await copiaCompleta())).arrayBuffer(),
     );

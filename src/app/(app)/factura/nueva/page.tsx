@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Revision } from "@/components/revision";
 import { datosVacios } from "@/domain/factura";
+import { contactos } from "@/server/facturas";
 import { exigirSesion } from "@/server/sesion";
 import { listarTrimestres } from "@/server/trimestres";
 
@@ -33,6 +34,7 @@ export default async function Nueva({
             trimestres={abiertos}
             trimestreId={t.id}
             nifNegocio={negocio.nif}
+            contactos={contactos()}
             siguiente={null}
           />
         </div>

@@ -38,9 +38,9 @@ const descargar = async (page: Page, enlace: string) => {
     datos: new Uint8Array(readFileSync(await d.path())),
   };
 };
-const entrar = async (page: Page) => {
+const entrar = async (page: Page, clave = "clave-de-prueba") => {
   await page.goto("/entrar");
-  await page.getByLabel("Contraseña").fill("clave-de-prueba");
+  await page.getByLabel("Contraseña", { exact: true }).fill(clave);
   await page.getByRole("button", { name: "Entrar" }).click();
 };
 const EJEMPLOS = [
@@ -53,18 +53,67 @@ const EJEMPLOS = [
 
 test.describe.configure({ mode: "serial" });
 
-test("sin sesión no se ve nada y la contraseña mala se rechaza", async ({
+test("la primera vez se crea la contraseña; después hay que saberla", async ({
   page,
   request,
 }) => {
   await page.goto("/archivo");
   await expect(page).toHaveURL(/\/entrar/);
   expect((await request.get("/api/copia")).status()).toBe(401);
-  await page.getByLabel("Contraseña").fill("otra");
+  await expect(
+    page.getByRole("heading", { name: "Crea tu contraseña" }),
+  ).toBeVisible();
+  await accesible(page);
+  await foto(page, "00-crear-contrasena");
+  await page.getByLabel("Contraseña", { exact: true }).fill("clave-de-prueba");
+  await page.getByRole("button", { name: "Crear y entrar" }).click();
+  await expect(page).toHaveURL(/\/inicio/);
+
+  await page.context().clearCookies();
+  await page.goto("/entrar");
+  await page.getByLabel("Contraseña", { exact: true }).fill("otra");
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("alert").first()).toContainText("no es correcta");
   await accesible(page);
   await foto(page, "01-entrar");
+});
+
+test("el negocio de ejemplo enseña la aplicación llena y se borra", async ({
+  page,
+}) => {
+  await entrar(page);
+  await page.getByRole("button", { name: "Ver un ejemplo" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Cuarto trimestre 2026" }),
+  ).toBeVisible();
+  // Estas cuatro se leen de verdad, dos de ellas desde una foto.
+  await expect(page.getByRole("link", { name: /^Revisar/ })).toHaveCount(4, {
+    timeout: 60_000,
+  });
+  await expect(page.locator(".pendientes")).toContainText("Taverna del Raval");
+  await accesible(page);
+  await foto(page, "30-ejemplo");
+  await page.getByRole("tab", { name: /IVA soportado/ }).click();
+  await page.getByLabel("Buscar en esta hoja").fill("coworking");
+  await expect(page.getByRole("tabpanel").getByRole("row")).toHaveCount(4);
+  await page.getByRole("tab", { name: "Resumen" }).click();
+  await accesible(page);
+  await foto(page, "31-resumen");
+  await page.getByRole("link", { name: /^Revisar .*Cruce/ }).click();
+  await expect(page.getByLabel("Base imponible")).toHaveValue("47,11");
+  await page.waitForTimeout(capturas ? 800 : 0);
+  await accesible(page);
+  await foto(page, "32-revisar-foto");
+  await page.getByRole("link", { name: "Archivo" }).click();
+  await page.locator(".columnas a").nth(1).hover();
+  await expect(page.locator(".globo")).toContainText("Repercutido");
+  await accesible(page);
+  await foto(page, "33-archivo");
+  await page.getByRole("button", { name: "Empezar con mi negocio" }).click();
+  await page
+    .getByRole("button", { name: "Borrar el ejemplo y empezar" })
+    .click();
+  await expect(page).toHaveURL(/\/inicio/);
 });
 
 test("ciclo completo de un trimestre", async ({ page }) => {
@@ -92,7 +141,9 @@ test("ciclo completo de un trimestre", async ({ page }) => {
 
   await test.step("sube cinco facturas a la vez", async () => {
     await page.getByTestId("archivos").setInputFiles(EJEMPLOS);
-    await expect(page.getByRole("link", { name: /^Revisar/ })).toHaveCount(5);
+    await expect(page.getByRole("link", { name: /^Revisar/ })).toHaveCount(5, {
+      timeout: 60_000,
+    });
     await expect(page.getByText("0,00 €").first()).toBeVisible();
     await accesible(page);
     await foto(page, "04-pendientes");
@@ -244,6 +295,12 @@ test("ciclo completo de un trimestre", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible();
     await accesible(page);
     await foto(page, "14-ajustes");
+    await page.getByLabel("Contraseña actual").fill("clave-de-prueba");
+    await page.getByLabel("Contraseña nueva").fill("clave-de-prueba-2");
+    await page.getByRole("button", { name: "Cambiar contraseña" }).click();
+    await expect(page.getByText("Contraseña cambiada")).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible();
   });
   expect(fallos).toEqual([]);
 });
@@ -256,7 +313,7 @@ test("en el móvil todo cabe y se puede escanear", async ({ browser }) => {
     isMobile: true,
   });
   const page = await contexto.newPage();
-  await entrar(page);
+  await entrar(page, "clave-de-prueba-2");
   await expect(
     page.getByRole("button", { name: "Escanear factura" }),
   ).toBeVisible();

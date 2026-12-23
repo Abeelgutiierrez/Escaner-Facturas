@@ -9,7 +9,14 @@ import { prepararImagen } from "@/lib/imagen";
 const FORMATOS = "application/pdf,image/jpeg,image/png,image/webp";
 type Fallo = { nombre: string; texto: string };
 
-export function Subir({ trimestreId }: { trimestreId: number }) {
+export function Subir({
+  trimestreId,
+  gratis,
+}: {
+  trimestreId: number;
+  /** Se leen en el propio servidor, sin IA. */
+  gratis: boolean;
+}) {
   const router = useRouter();
   const camara = useRef<HTMLInputElement>(null);
   const archivos = useRef<HTMLInputElement>(null);
@@ -154,6 +161,7 @@ export function Subir({ trimestreId }: { trimestreId: number }) {
           <>
             <span className="no-movil">
               O arrastra varias a la vez a esta página. PDF, JPG, PNG o WEBP.
+              {gratis && " Se leen aquí mismo, gratis."}
             </span>
             <span className="solo-movil">Una foto o archivo por factura.</span>
           </>

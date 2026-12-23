@@ -11,9 +11,15 @@ import { Subir } from "@/components/subir";
 import { euros } from "@/domain/dinero";
 import type { Factura } from "@/domain/factura";
 import { totales } from "@/domain/libro";
-import { plazo303, type Trimestre } from "@/domain/trimestre";
+import {
+  cuenta303,
+  hoyEnMadrid,
+  plazo303,
+  type Trimestre,
+} from "@/domain/trimestre";
 import { contenidoCarpeta } from "@/server/carpeta";
 import { facturasDe } from "@/server/facturas";
+import { lectorActivo } from "@/server/lector";
 import { exigirSesion } from "@/server/sesion";
 import { listarTrimestres, periodoPropuesto } from "@/server/trimestres";
 
@@ -98,7 +104,10 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
               <dd>{euros(Math.abs(resultado))}</dd>
             </div>
           </dl>
-          <p className="plazo">Se presenta {plazo303(t)}.</p>
+          <p className="plazo">
+            {!cerrado && <b>{cuenta303(t, hoyEnMadrid())}.</b>} Se presenta{" "}
+            {plazo303(t)}.
+          </p>
         </div>
       </section>
 
@@ -106,7 +115,7 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
         {cerrado ? (
           <Finalizado t={t} hayAbierto={abiertos[0]} />
         ) : (
-          <Subir trimestreId={t.id} />
+          <Subir trimestreId={t.id} gratis={lectorActivo() === "local"} />
         )}
 
         {pendientes.length > 0 && (

@@ -63,7 +63,8 @@ export type Lectura = {
   receptor: Parte;
   dudas: Campo[];
   avisos: string[];
-  simulada?: boolean;
+  /** Quién la leyó: la IA o el lector gratuito. */
+  lector?: "ia" | "local";
 };
 
 export type Factura = {

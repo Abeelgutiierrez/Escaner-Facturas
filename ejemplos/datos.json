@@ -1,0 +1,882 @@
+[
+  {
+    "archivo": "emitida-web.pdf",
+    "periodo": "2026-1",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Cafetería El Molino SL",
+        "nif": "B12345674"
+      },
+      "numero": "2026-001",
+      "fecha": "2026-01-14",
+      "lineas": [
+        {
+          "base": 1200,
+          "tipo": 21,
+          "cuota": 252
+        }
+      ],
+      "recargo": null,
+      "retencion": 180,
+      "total": 1272,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "emitida-tienda.pdf",
+    "periodo": "2026-1",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Floristería Jara SL",
+        "nif": "B87654323"
+      },
+      "numero": "2026-002",
+      "fecha": "2026-02-20",
+      "lineas": [
+        {
+          "base": 2400,
+          "tipo": 21,
+          "cuota": 504
+        }
+      ],
+      "recargo": null,
+      "retencion": 360,
+      "total": 2544,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "recibida-material.pdf",
+    "periodo": "2026-1",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Papelería Central SA",
+        "nif": "A58818501"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "F26/0318",
+      "fecha": "2026-01-22",
+      "lineas": [
+        {
+          "base": 86.4,
+          "tipo": 21,
+          "cuota": 18.14
+        },
+        {
+          "base": 32,
+          "tipo": 4,
+          "cuota": 1.28
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 137.82,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "recibida-ordenador.pdf",
+    "periodo": "2026-1",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Informática Vallès SL",
+        "nif": "B65432106"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "10442",
+      "fecha": "2026-02-03",
+      "lineas": [
+        {
+          "base": 1238.5,
+          "tipo": 21,
+          "cuota": 260.09
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 1498.59,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "recibida-restaurante.jpg",
+    "periodo": "2026-1",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Restaurante La Plaça SCP",
+        "nif": "J61234563"
+      },
+      "receptor": {
+        "nombre": null,
+        "nif": null
+      },
+      "numero": "T-008812",
+      "fecha": "2026-03-05",
+      "lineas": [
+        {
+          "base": 31.82,
+          "tipo": 10,
+          "cuota": 3.18
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 35,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-011.pdf",
+    "periodo": "2026-2",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Bodega Les Roques SL",
+        "nif": "B00012047"
+      },
+      "numero": "2026-011",
+      "fecha": "2026-04-23",
+      "lineas": [
+        {
+          "base": 1650,
+          "tipo": 21,
+          "cuota": 346.5
+        }
+      ],
+      "recargo": null,
+      "retencion": 247.5,
+      "total": 1749,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-014.pdf",
+    "periodo": "2026-2",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Espai Alba Yoga SCP",
+        "nif": "J00013771"
+      },
+      "numero": "2026-014",
+      "fecha": "2026-05-29",
+      "lineas": [
+        {
+          "base": 1280,
+          "tipo": 21,
+          "cuota": 268.8
+        }
+      ],
+      "recargo": null,
+      "retencion": 192,
+      "total": 1356.8,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/coworking-05.pdf",
+    "periodo": "2026-2",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Coworking La Nau SL",
+        "nif": "B00022152"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "LN-2605-041",
+      "fecha": "2026-05-02",
+      "lineas": [
+        {
+          "base": 165,
+          "tipo": 21,
+          "cuota": 34.65
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 199.65,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/luz-05.pdf",
+    "periodo": "2026-2",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Energía del Mediterráneo SA",
+        "nif": "A00020313"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "FE26-0078112",
+      "fecha": "2026-05-18",
+      "lineas": [
+        {
+          "base": 71.36,
+          "tipo": 21,
+          "cuota": 14.99
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 86.35,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/imprenta-05.pdf",
+    "periodo": "2026-2",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Impremta Sant Pere SL",
+        "nif": "B00023333"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "2214/26",
+      "fecha": "2026-05-27",
+      "lineas": [
+        {
+          "base": 318,
+          "tipo": 21,
+          "cuota": 66.78
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 384.78,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-018.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Obrador Can Vila SL",
+        "nif": "B00014225"
+      },
+      "numero": "2026-018",
+      "fecha": "2026-07-15",
+      "lineas": [
+        {
+          "base": 2100,
+          "tipo": 21,
+          "cuota": 441
+        }
+      ],
+      "recargo": null,
+      "retencion": 315,
+      "total": 2226,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-020.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Bodega Les Roques SL",
+        "nif": "B00012047"
+      },
+      "numero": "2026-020",
+      "fecha": "2026-08-31",
+      "lineas": [
+        {
+          "base": 940,
+          "tipo": 21,
+          "cuota": 197.4
+        }
+      ],
+      "recargo": null,
+      "retencion": 141,
+      "total": 996.4,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-023.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Clínica Dental Rovira SLP",
+        "nif": "B00015180"
+      },
+      "numero": "2026-023",
+      "fecha": "2026-09-22",
+      "lineas": [
+        {
+          "base": 2760,
+          "tipo": 21,
+          "cuota": 579.6
+        }
+      ],
+      "recargo": null,
+      "retencion": 414,
+      "total": 2925.6,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/coworking-07.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Coworking La Nau SL",
+        "nif": "B00022152"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "LN-2607-041",
+      "fecha": "2026-07-02",
+      "lineas": [
+        {
+          "base": 165,
+          "tipo": 21,
+          "cuota": 34.65
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 199.65,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/coworking-09.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Coworking La Nau SL",
+        "nif": "B00022152"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "LN-2609-041",
+      "fecha": "2026-09-02",
+      "lineas": [
+        {
+          "base": 165,
+          "tipo": 21,
+          "cuota": 34.65
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 199.65,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/movil-08.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Telefonía Clara SAU",
+        "nif": "A00021071"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "TC-5510938",
+      "fecha": "2026-08-07",
+      "lineas": [
+        {
+          "base": 48.76,
+          "tipo": 21,
+          "cuota": 10.24
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 59,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/camara-09.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Fotolab Vallès SL",
+        "nif": "B00026401"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "A-3391",
+      "fecha": "2026-09-10",
+      "lineas": [
+        {
+          "base": 452.07,
+          "tipo": 21,
+          "cuota": 94.93
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 547,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-025.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Arquitectes Mont SLP",
+        "nif": "B00016097"
+      },
+      "numero": "2026-025",
+      "fecha": "2026-10-09",
+      "lineas": [
+        {
+          "base": 1450,
+          "tipo": 21,
+          "cuota": 304.5
+        }
+      ],
+      "recargo": null,
+      "retencion": 217.5,
+      "total": 1537,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-027.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Obrador Can Vila SL",
+        "nif": "B00014225"
+      },
+      "numero": "2026-027",
+      "fecha": "2026-10-30",
+      "lineas": [
+        {
+          "base": 2400,
+          "tipo": 21,
+          "cuota": 504
+        }
+      ],
+      "recargo": null,
+      "retencion": 360,
+      "total": 2544,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-030.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Espai Alba Yoga SCP",
+        "nif": "J00013771"
+      },
+      "numero": "2026-030",
+      "fecha": "2026-11-26",
+      "lineas": [
+        {
+          "base": 360,
+          "tipo": 21,
+          "cuota": 75.6
+        }
+      ],
+      "recargo": null,
+      "retencion": 54,
+      "total": 381.6,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/coworking-10.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Coworking La Nau SL",
+        "nif": "B00022152"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "LN-2610-041",
+      "fecha": "2026-10-02",
+      "lineas": [
+        {
+          "base": 165,
+          "tipo": 21,
+          "cuota": 34.65
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 199.65,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/coworking-11.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Coworking La Nau SL",
+        "nif": "B00022152"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "LN-2611-041",
+      "fecha": "2026-11-02",
+      "lineas": [
+        {
+          "base": 165,
+          "tipo": 21,
+          "cuota": 34.65
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 199.65,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/luz-11.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Energía del Mediterráneo SA",
+        "nif": "A00020313"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "FE26-0163450",
+      "fecha": "2026-11-17",
+      "lineas": [
+        {
+          "base": 83.92,
+          "tipo": 21,
+          "cuota": 17.62
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 101.54,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/imprenta-11.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Impremta Sant Pere SL",
+        "nif": "B00023333"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "4087/26",
+      "fecha": "2026-11-20",
+      "lineas": [
+        {
+          "base": 624.5,
+          "tipo": 21,
+          "cuota": 131.15
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 755.65,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/libros-11.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Llibreria Tres Fulles SL",
+        "nif": "B00027524"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "26-1190",
+      "fecha": "2026-11-24",
+      "lineas": [
+        {
+          "base": 74.04,
+          "tipo": 4,
+          "cuota": 2.96
+        },
+        {
+          "base": 22.8,
+          "tipo": 21,
+          "cuota": 4.79
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 104.59,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-032.pdf",
+    "periodo": "2026-4",
+    "revisar": true,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Clínica Dental Rovira SLP",
+        "nif": "B00015180"
+      },
+      "numero": "2026-032",
+      "fecha": "2026-12-14",
+      "lineas": [
+        {
+          "base": 890,
+          "tipo": 21,
+          "cuota": 186.9
+        }
+      ],
+      "recargo": null,
+      "retencion": 133.5,
+      "total": 943.4,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/gestoria-12.pdf",
+    "periodo": "2026-4",
+    "revisar": true,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Gestoria Puig i Associats SL",
+        "nif": "B00024182"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "G-2026/1207",
+      "fecha": "2026-12-01",
+      "lineas": [
+        {
+          "base": 180,
+          "tipo": 21,
+          "cuota": 37.8
+        }
+      ],
+      "recargo": null,
+      "retencion": 27,
+      "total": 190.8,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/gasolina-12.jpg",
+    "periodo": "2026-4",
+    "revisar": true,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Estación de Servicio El Cruce SL",
+        "nif": "B00025296"
+      },
+      "receptor": {
+        "nombre": null,
+        "nif": null
+      },
+      "numero": "T-0419822",
+      "fecha": "2026-12-04",
+      "lineas": [
+        {
+          "base": 47.11,
+          "tipo": 21,
+          "cuota": 9.89
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 57,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/comida-12.jpg",
+    "periodo": "2026-4",
+    "revisar": true,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Taverna del Raval SL",
+        "nif": "B00028662"
+      },
+      "receptor": {
+        "nombre": null,
+        "nif": null
+      },
+      "numero": "S2-10447",
+      "fecha": "2026-12-11",
+      "lineas": [
+        {
+          "base": 57.27,
+          "tipo": 10,
+          "cuota": 5.73
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 63,
+      "dudas": []
+    }
+  }
+]

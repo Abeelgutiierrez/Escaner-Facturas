@@ -12,13 +12,15 @@ import {
 } from "@/domain/factura";
 import { normalizarNif } from "@/domain/nif";
 import { fechaReal } from "@/domain/trimestre";
-import type { Negocio } from "./db";
+import type { Contacto, Negocio } from "./db";
 import { ErrorUsuario } from "./errores";
 
 export const MODELO = "claude-opus-5-6";
-export const modoSimulado = () => process.env.LECTOR === "simulado";
-export const lectorDisponible = () =>
-  modoSimulado() || Boolean(process.env.ANTHROPIC_API_KEY);
+/** Con clave lee la IA; sin ella (o con LECTOR=local), el lector gratuito de este servidor. */
+export const lectorActivo = (): "ia" | "local" =>
+  process.env.ANTHROPIC_API_KEY && process.env.LECTOR !== "local"
+    ? "ia"
+    : "local";
 
 const ParteSchema = z.object({
   nombre: z.string().nullable(),
@@ -79,13 +81,61 @@ export type ResultadoLectura = { datos: Datos; lectura: Lectura };
 export async function leer(
   archivo: Archivo,
   negocio: Negocio,
-  cliente?: Anthropic,
+  conocidos: Contacto[] = [],
 ): Promise<ResultadoLectura> {
-  if (modoSimulado()) {
-    const r = await simular(archivo);
-    return interpretar(r.respuesta, negocio, r.inventada);
+  if (lectorActivo() === "local")
+    return leerGratis(archivo, negocio, conocidos);
+  try {
+    return await leerConIa(archivo, negocio);
+  } catch (e) {
+    // Si la IA no responde, se intenta aquí mismo antes de darla por perdida.
+    const r = await leerGratis(archivo, negocio, conocidos).catch(() => null);
+    if (!r || r.lectura.avisos.length) throw e;
+    r.lectura.avisos.push(
+      `${e instanceof Error ? e.message : "La IA no ha respondido."} Mientras tanto se ha leído sin IA: revísala con más cuidado.`,
+    );
+    return r;
   }
-  return interpretar(await preguntar(archivo, negocio, cliente), negocio);
+}
+
+export const leerConIa = async (
+  archivo: Archivo,
+  negocio: Negocio,
+  cliente?: Anthropic,
+) => interpretar(await preguntar(archivo, negocio, cliente), negocio, "ia");
+
+async function leerGratis(
+  { contenido, mime }: Archivo,
+  negocio: Negocio,
+  conocidos: Contacto[],
+) {
+  const { leerLocal } = await import("./lector-local");
+  let r;
+  try {
+    r = await leerLocal(contenido, mime, negocio, conocidos);
+  } catch (e) {
+    if (e instanceof ErrorUsuario) throw e;
+    console.error("[lector-local]", e);
+    throw new ErrorUsuario(
+      "No se ha podido abrir este archivo. Prueba con otra foto o rellena los datos a mano.",
+    );
+  }
+  const euros = (c: number | null) => (c === null ? null : c / 100);
+  return interpretar(
+    {
+      ...r,
+      recargo: euros(r.recargo),
+      retencion: euros(r.retencion),
+      total: euros(r.total),
+      lineas: r.lineas.map((l) => ({
+        base: l.base / 100,
+        tipo: l.tipo / 100,
+        cuota: l.cuota / 100,
+      })),
+    },
+    negocio,
+    "local",
+  );
 }
 
 async function preguntar(
@@ -201,6 +251,9 @@ export function decidirTipo(emisor: Parte, receptor: Parte, negocio: Negocio) {
       tipo: parece(emisor) ? "emitida" : "recibida",
       seguro: true,
     } as const;
+  // Un ticket: lo emite otro negocio, con su NIF, y no dice a quién.
+  if (nif && emisor.nif && !receptor.nif && !receptor.nombre && !es(emisor))
+    return { tipo: "recibida", seguro: true } as const;
   return { tipo: "recibida", seguro: false } as const;
 }
 
@@ -208,7 +261,7 @@ export function decidirTipo(emisor: Parte, receptor: Parte, negocio: Negocio) {
 export function interpretar(
   r: Respuesta,
   negocio: Negocio,
-  simulada = false,
+  lector: "ia" | "local" = "ia",
 ): ResultadoLectura {
   const parte = (p: Respuesta["emisor"]): Parte => ({
     nombre: (p.nombre ?? "").trim().slice(0, 200),
@@ -236,10 +289,6 @@ export function interpretar(
     avisos.push(
       "Este archivo parece contener varias facturas. Sube cada una por separado.",
     );
-  if (simulada)
-    avisos.push(
-      "Datos inventados: la aplicación está en modo demostración y no ha leído este archivo.",
-    );
   return {
     datos: {
       ...datosVacios(tipo),
@@ -255,41 +304,6 @@ export function interpretar(
           : Math.abs(aCentimos(r.retencion ?? 0)),
       total: r.total === null ? null : aCentimos(r.total),
     },
-    lectura: { emisor, receptor, dudas: [...dudas], avisos, simulada },
+    lectura: { emisor, receptor, dudas: [...dudas], avisos, lector },
   };
-}
-
-/**
- * Modo demostración (LECTOR=simulado): no llama a la IA. Las facturas de
- * ejemplo llevan sus datos en un comentario; con cualquier otro archivo se
- * devuelven datos inventados y se avisa.
- */
-async function simular({ contenido }: Archivo) {
-  await new Promise((r) =>
-    setTimeout(r, Number(process.env.LECTOR_ESPERA ?? 900)),
-  );
-  const marca = /ANAX-EJEMPLO:([A-Za-z0-9+/=]+)/.exec(
-    contenido.toString("latin1"),
-  );
-  if (marca)
-    return {
-      respuesta: RespuestaSchema.parse(
-        JSON.parse(Buffer.from(marca[1], "base64").toString("utf8")),
-      ),
-      inventada: false,
-    };
-  const respuesta: Respuesta = {
-    es_factura: true,
-    varias_facturas: false,
-    emisor: { nombre: "Proveedor de ejemplo SL", nif: "B12345674" },
-    receptor: { nombre: null, nif: null },
-    numero: "EJ-001",
-    fecha: null,
-    lineas: [{ base: 100, tipo: 21, cuota: 21 }],
-    recargo: null,
-    retencion: null,
-    total: 121,
-    dudas: ["nombre", "nif", "numero", "fecha", "lineas", "total"],
-  };
-  return { respuesta, inventada: true };
 }

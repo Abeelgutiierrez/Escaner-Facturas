@@ -56,6 +56,26 @@ export function plazo303({ anio, numero }: Periodo) {
   ][numero - 1];
 }
 
+/**
+ * Cuánto falta para presentar el 303, en palabras. `hoy` en AAAA-MM-DD.
+ * Es el plazo ordinario: no tiene en cuenta festivos ni la domiciliación.
+ */
+export function cuenta303(p: Periodo, hoy: string) {
+  const { anio, numero: mes } = siguiente(p);
+  const primero = `${anio}-${String((mes - 1) * 3 + 1).padStart(2, "0")}`;
+  const dias = (hasta: string) =>
+    Math.round((Date.parse(hasta) - Date.parse(hoy)) / 86_400_000);
+  const texto = (n: number) => (n === 1 ? "1 día" : `${n} días`);
+  const abre = dias(`${primero}-01`);
+  const cierra = dias(`${primero}-${p.numero === 4 ? 30 : 20}`);
+  if (abre > 0) return `El plazo se abre en ${texto(abre)}`;
+  if (cierra > 0) return `Quedan ${texto(cierra)} de plazo`;
+  return cierra === 0 ? "Hoy termina el plazo" : "El plazo ya ha terminado";
+}
+/** La fecha de hoy en Madrid, en AAAA-MM-DD. */
+export const hoyEnMadrid = (ahora = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(ahora);
+
 const MESES =
   "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(
     " ",

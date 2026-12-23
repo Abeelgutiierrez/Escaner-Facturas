@@ -19,6 +19,7 @@ import {
   contiene,
   limites,
   nombrePropuesto,
+  cuenta303,
   plazo303,
   siguiente,
   trimestreDe,
@@ -95,6 +96,15 @@ describe("trimestre", () => {
     );
     expect(plazo303({ anio: 2026, numero: 4 })).toContain("enero de 2027");
   });
+  test.each([
+    ["2026-12-23", "El plazo se abre en 9 días"],
+    ["2026-12-31", "El plazo se abre en 1 día"],
+    ["2027-01-01", "Quedan 29 días de plazo"],
+    ["2027-01-30", "Hoy termina el plazo"],
+    ["2027-02-01", "El plazo ya ha terminado"],
+  ])("cuenta atrás del 303 el %s", (hoy, texto) =>
+    expect(cuenta303({ anio: 2026, numero: 4 }, hoy)).toBe(texto),
+  );
   test("usa la hora de Madrid", () =>
     expect(trimestreDe(new Date("2026-03-31T22:30:00Z"))).toEqual({
       anio: 2026,

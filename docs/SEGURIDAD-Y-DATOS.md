@@ -6,18 +6,21 @@ Todo está en el servidor del negocio, en `/app/data`: la base de datos, los arc
 
 ## Qué sale del servidor
 
-Al subir una factura, su imagen o PDF se envía a la API de Anthropic para leerla, junto con el nombre y el NIF del negocio. Las facturas añadidas a mano no se envían. En modo demostración no se envía nada.
+**Por defecto, nada.** Las facturas se leen dentro del servidor, con PDF.js y Tesseract.
+
+Solo si se configura `ANTHROPIC_API_KEY`, al subir una factura su imagen o PDF se envía a la API de Anthropic para leerla, junto con el nombre y el NIF del negocio. Las facturas añadidas a mano no se envían.
 
 El modelo por defecto exige que Anthropic conserve los datos 30 días. Si rechaza una factura por sus filtros de seguridad, la petición pasa a otro modelo de Anthropic.
 
 Las facturas contienen datos personales. Antes de usarlo con un cliente conviene que un profesional revise:
 
-- que Anthropic y quien aloje el servidor figuran como encargados del tratamiento, y la transferencia internacional;
+- que quien aloje el servidor, y Anthropic si se usa la IA, figuran como encargados del tratamiento, y la transferencia internacional;
 - el registro de actividades y la información a los interesados del negocio;
 - cuánto tiempo hay que conservar las facturas. La aplicación no borra nada por su cuenta.
 
 ## Medidas
 
+- La contraseña creada en la aplicación se guarda cifrada (scrypt). Solo se puede crear en una instalación sin estrenar: si hay datos, no.
 - Acceso con contraseña, sesiones firmadas de 30 días y límite de intentos por IP.
 - Todas las páginas, archivos y rutas de la API exigen sesión, salvo la de entrada y `/api/health`.
 - Las acciones que cambian datos solo se aceptan desde la propia web.
@@ -27,6 +30,7 @@ Las facturas contienen datos personales. Antes de usarlo con un cliente conviene
 
 ## Lo que depende de quien la instala
 
+- Abrir la aplicación y crear la contraseña nada más desplegarla.
 - HTTPS, una contraseña larga y el servidor al día.
 - Guardar copias completas fuera del servidor. **No van cifradas**: trátalas como las propias facturas.
 - Es una contraseña por negocio: no hay usuarios separados ni registro de quién hizo cada cambio.

@@ -1,6 +1,7 @@
 import { Folder, FolderDown, FolderOpen } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Evolucion } from "@/components/evolucion";
 import { NuevoTrimestre } from "@/components/nuevo-trimestre";
 import { euros } from "@/domain/dinero";
 import { totales } from "@/domain/libro";
@@ -12,19 +13,30 @@ export const metadata: Metadata = { title: "Archivo" };
 
 export default async function Archivo() {
   await exigirSesion();
-  const trimestres = listarTrimestres();
+  const trimestres = listarTrimestres().map((t) => {
+    const facturas = facturasDe(t.id);
+    return {
+      ...t,
+      ...totales(facturas),
+      n: facturas.filter((f) => f.estado === "importada").length,
+    };
+  });
+  // Los ocho últimos con facturas, del más antiguo al más reciente.
+  const barras = trimestres
+    .filter((t) => t.n)
+    .slice(0, 8)
+    .reverse();
   return (
     <div className="ancho pagina">
       <div className="titulo-seccion">
         <h1>Archivo</h1>
         <NuevoTrimestre propuesto={periodoPropuesto()} />
       </div>
+      {barras.length > 1 && <Evolucion barras={barras} />}
       {trimestres.length ? (
         <ul className="hoja carpetas">
           {trimestres.map((t) => {
-            const facturas = facturasDe(t.id);
-            const n = facturas.filter((f) => f.estado === "importada").length;
-            const { resultado } = totales(facturas);
+            const { n, resultado } = t;
             const cerrado = t.estado === "cerrado";
             return (
               <li key={t.id}>

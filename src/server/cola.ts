@@ -3,11 +3,12 @@ import { negocio, rutaDocumento } from "./db";
 import { ErrorUsuario } from "./errores";
 import {
   buscarFactura,
+  contactos,
   guardarFallo,
   guardarLectura,
   idsPorLeer,
 } from "./facturas";
-import { leer, lectorDisponible } from "./lector";
+import { leer } from "./lector";
 
 /**
  * Cola de lecturas dentro del propio proceso. Lo pendiente está en la base de
@@ -34,14 +35,11 @@ async function leerFactura(id: string) {
   try {
     const f = buscarFactura(id);
     if (!f?.archivo || !f.mime) return;
-    if (!lectorDisponible())
-      throw new ErrorUsuario(
-        "La lectura automática no está configurada. Rellena los datos a mano.",
-      );
     const contenido = await fs.promises.readFile(rutaDocumento(f.archivo));
     const { datos, lectura } = await leer(
       { contenido, mime: f.mime },
       negocio() ?? { nombre: "", nif: "" },
+      contactos(),
     );
     guardarLectura(id, datos, lectura);
   } catch (e) {

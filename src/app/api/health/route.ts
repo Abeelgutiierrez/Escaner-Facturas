@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/server/db";
-import { lectorDisponible, modoSimulado } from "@/server/lector";
+import { lectorActivo } from "@/server/lector";
 
 export const dynamic = "force-dynamic";
 
@@ -11,11 +11,7 @@ export function GET() {
     return NextResponse.json(
       {
         status: "ok",
-        lector: modoSimulado()
-          ? "simulado"
-          : lectorDisponible()
-            ? "ok"
-            : "sin-clave",
+        lector: lectorActivo(),
       },
       { headers: { "Cache-Control": "no-store" } },
     );

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { COOKIE, sesionValida } from "./auth";
+import { COOKIE, crearSesion, DIAS_SESION, sesionValida } from "./auth";
 import { ErrorUsuario } from "./errores";
 
 type Contexto = { params: Promise<Record<string, string>> };
@@ -22,6 +22,23 @@ export function mismoOrigen(peticion: NextRequest) {
   } catch {
     return false;
   }
+}
+
+/** Añade a la respuesta la cookie de una sesión nueva. */
+export function conSesion(peticion: NextRequest, r: NextResponse) {
+  r.cookies.set({
+    name: COOKIE,
+    value: crearSesion(),
+    httpOnly: true,
+    sameSite: "lax",
+    secure:
+      peticion.nextUrl.protocol === "https:" ||
+      peticion.headers.get("x-forwarded-proto")?.split(",")[0].trim() ===
+        "https",
+    path: "/",
+    maxAge: DIAS_SESION * 86_400,
+  });
+  return r;
 }
 
 /** Exige sesión y mismo origen, y convierte los errores en respuestas claras. */

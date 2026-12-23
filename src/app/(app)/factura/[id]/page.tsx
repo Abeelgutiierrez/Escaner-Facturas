@@ -6,7 +6,7 @@ import { Documento } from "@/components/documento";
 import { Ficha } from "@/components/ficha";
 import { Refrescar } from "@/components/refrescar";
 import { Revision } from "@/components/revision";
-import { buscarFactura, facturasDe } from "@/server/facturas";
+import { buscarFactura, contactos, facturasDe } from "@/server/facturas";
 import { exigirSesion } from "@/server/sesion";
 import { listarTrimestres, trimestre } from "@/server/trimestres";
 
@@ -48,6 +48,13 @@ export default async function PaginaFactura({
           ? `Factura ${f.datos.numero}`
           : "Revisa los datos"}
       </h1>
+      {f.estado === "por_revisar" && (
+        <p className="nota tras-titulo">
+          {f.lectura?.dudas.length
+            ? "Compara con la factura los campos en ámbar: no se han leído con seguridad."
+            : "Todo se ha leído con claridad. Échale un vistazo y confirma."}
+        </p>
+      )}
       <div className={f.archivo ? "mesa" : "mesa sola"}>
         {f.archivo && (
           <Documento id={f.id} mime={f.mime!} nombre={f.archivoNombre!} />
@@ -71,6 +78,7 @@ export default async function PaginaFactura({
               )}
               trimestreId={t.id}
               nifNegocio={negocio.nif}
+              contactos={contactos()}
               siguiente={otras[0]?.id ?? null}
             />
           )}

@@ -79,6 +79,7 @@ export function Revision({
   trimestres,
   trimestreId,
   nifNegocio,
+  contactos,
   siguiente,
 }: {
   /** Nula si se añade a mano. */
@@ -88,6 +89,8 @@ export function Revision({
   trimestres: Trimestre[];
   trimestreId: number;
   nifNegocio: string;
+  /** Clientes y proveedores anteriores, para no escribirlos otra vez. */
+  contactos: { nombre: string; nif: string; tipo: TipoFactura }[];
   /** Siguiente factura por revisar. */
   siguiente: string | null;
 }) {
@@ -112,6 +115,7 @@ export function Revision({
   const emitida = t.tipo === "emitida";
   const quien = emitida ? "cliente" : "proveedor";
   const suma = totalCalculado(datos);
+  const deEsteTipo = contactos.filter((c) => c.tipo === t.tipo);
 
   const cambiar = (campo: Campo, cambio: Partial<Texto>) => {
     setT((x) => ({ ...x, ...cambio }));
@@ -282,9 +286,22 @@ export function Revision({
         <input
           value={t.nombre}
           maxLength={200}
-          onChange={(e) => cambiar("nombre", { nombre: e.target.value })}
+          list="contactos"
+          autoComplete="off"
+          onChange={(e) => {
+            const nombre = e.target.value;
+            const c = deEsteTipo.find((x) => x.nombre === nombre);
+            cambiar("nombre", { nombre, ...(c ? { nif: c.nif } : {}) });
+          }}
           {...marca("nombre")}
         />
+        <datalist id="contactos">
+          {deEsteTipo.map((c) => (
+            <option key={c.nif} value={c.nombre}>
+              {c.nif}
+            </option>
+          ))}
+        </datalist>
         {verNotas("nombre")}
       </label>
       <div className="tres-campos">

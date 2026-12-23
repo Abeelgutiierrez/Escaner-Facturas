@@ -5,7 +5,7 @@ Escanea o sube tus facturas y el Excel de IVA del trimestre se rellena solo. Par
 ![Trimestre con sus facturas importadas](docs/trimestre.png)
 
 1. **Escanea** una factura con el móvil o sube varios PDF o fotos a la vez.
-2. La IA lee nombre, NIF, número, fecha, base imponible, % de IVA e importe de IVA, y decide si es emitida o recibida.
+2. Se leen solos nombre, NIF, número, fecha, base imponible, % de IVA e importe de IVA, y si es emitida o recibida. **Gratis, en tu propio servidor**, o con IA si pones una clave.
 3. **Revisas los datos junto a la factura** y confirmas. Nada entra en el Excel sin tu confirmación.
 4. El **Excel** se actualiza con cada factura: hojas de IVA repercutido, IVA soportado y resumen con la diferencia.
 5. Al acabar, **finalizas el trimestre** con su nombre y obtienes una carpeta con el Excel y todas las facturas. Un botón empieza el siguiente en blanco.
@@ -14,30 +14,35 @@ También se pueden añadir facturas a mano, corregirlas, reabrir un trimestre, y
 
 ## Instalar para un negocio
 
-Cada negocio tiene su propia instalación, con sus datos separados. Hacen falta una contraseña y una clave de la API de Anthropic.
+Cada negocio tiene su propia instalación, con sus datos separados. No hace falta configurar nada: la contraseña se crea al abrirla por primera vez.
 
-- **EasyPanel**: servicio desde este repositorio, dos variables, un volumen en `/app/data` y el puerto 3000.
+- **EasyPanel**: servicio desde este repositorio, un volumen en `/app/data` y el puerto 3000.
 - **Servidor propio**: `sh instalar.sh`. Pregunta lo necesario y deja la aplicación con HTTPS.
 
 Paso a paso en [docs/INSTALACION.md](docs/INSTALACION.md). Qué datos se guardan y a dónde van, en [docs/SEGURIDAD-Y-DATOS.md](docs/SEGURIDAD-Y-DATOS.md).
 
-## Probarla sin clave
+## Probarla
 
 Con Node.js 24:
 
 ```bash
 npm ci
-LECTOR=simulado PANEL_PASSWORD=demostracion npm run dev
+npm run dev
 ```
 
-En PowerShell:
+Abre <http://localhost:3000>, crea una contraseña y pulsa **Ver un ejemplo**: carga un negocio ficticio con tres trimestres y cuatro facturas por revisar. **Empezar con mi negocio** lo borra todo. También puedes subir las facturas de [`ejemplos/`](ejemplos).
 
-```powershell
-npm ci
-$env:LECTOR='simulado'; $env:PANEL_PASSWORD='demostracion'; npm run dev
-```
+## Las dos formas de leer
 
-Abre <http://localhost:3000>, pon de NIF `12345678Z`, elige el primer trimestre de 2026 y sube las facturas de [`ejemplos/`](ejemplos). Son ficticias. El modo demostración solo sabe leer esas.
+|                       | Gratuita (por defecto)                            | Con IA                                 |
+| --------------------- | ------------------------------------------------- | -------------------------------------- |
+| Cómo se activa        | Ya lo está                                        | `ANTHROPIC_API_KEY`                    |
+| Coste                 | Ninguno                                           | Por factura, en tu cuenta de Anthropic |
+| A dónde va la factura | No sale del servidor                              | A la API de Anthropic                  |
+| PDF digitales         | Muy bien                                          | Muy bien                               |
+| Fotos y diseños raros | Regular: marca en ámbar lo que no lee con certeza | Mejor                                  |
+
+La gratuita usa PDF.js y Tesseract, y solo da por buenos los importes que cuadran entre sí. Si la IA falla, se usa la gratuita.
 
 ## Desarrollo
 
@@ -49,8 +54,8 @@ Abre <http://localhost:3000>, pon de NIF `12345678Z`, elige el primer trimestre 
 
 Next.js, React y SQLite, en un solo proceso.
 
-- `src/domain`: reglas de IVA, NIF, trimestres y comprobaciones. Sin dependencias.
-- `src/server`: base de datos, lectura con IA, Excel, carpeta del trimestre y copias.
+- `src/domain`: reglas de IVA, NIF, trimestres y comprobaciones. Aquí está también la lectura sin IA (`texto-factura.ts`).
+- `src/server`: base de datos, lectura (gratuita y con IA), Excel, carpeta del trimestre y copias.
 - `src/app`, `src/components`: pantallas y API.
 
 ## Límites

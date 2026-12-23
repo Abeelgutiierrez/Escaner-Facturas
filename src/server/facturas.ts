@@ -11,7 +11,7 @@ import {
   type Lectura,
 } from "@/domain/factura";
 import { fechaCorta } from "@/domain/trimestre";
-import { carpetaDatos, db, negocio, rutaDocumento } from "./db";
+import { carpetaDatos, db, negocio, rutaDocumento, type Contacto } from "./db";
 import { ErrorUsuario } from "./errores";
 import { trimestre, trimestreAbierto } from "./trimestres";
 
@@ -89,6 +89,17 @@ export function buscarDuplicada(
     id: f.id,
     texto: `Ya tienes importada la factura ${f.datos.numero} de ${f.datos.nombre}, del ${fechaCorta(f.datos.fecha)}, en «${trimestre(f.trimestreId).nombre}».`,
   };
+}
+
+/** Clientes y proveedores de las facturas importadas, con el último nombre usado. */
+export function contactos(): (Contacto & { tipo: Datos["tipo"] })[] {
+  return db()
+    .prepare(
+      `SELECT datos ->> 'nif' AS nif, datos ->> 'nombre' AS nombre, datos ->> 'tipo' AS tipo, max(importada)
+       FROM facturas WHERE estado = 'importada' AND datos ->> 'nif' <> ''
+       GROUP BY 1, 3 ORDER BY 2`,
+    )
+    .all() as (Contacto & { tipo: Datos["tipo"] })[];
 }
 
 /* ── Subida ─────────────────────────────────────────────────────────────── */

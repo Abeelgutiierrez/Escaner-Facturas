@@ -275,12 +275,29 @@ code {
   background: #1c1d22;
   color: #fff;
 }
+.barra nav a[aria-current] {
+  color: #fff;
+  box-shadow: inset 0 -3px var(--x);
+  border-radius: 0;
+}
 .demo {
-  padding: 9px 24px;
-  background: var(--ambar-suave);
-  color: var(--ambar);
-  font-weight: 500;
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 18px;
+  padding: 6px 24px;
+  background: var(--x-suave);
+  color: #103a8c;
+}
+.demo > button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .franja {
   padding: 26px 0 92px;
@@ -365,6 +382,10 @@ code {
 .plazo {
   margin-top: 22px;
   color: var(--claro);
+}
+.plazo b {
+  color: #fff;
+  font-weight: 600;
 }
 
 /* ── Página */
@@ -606,6 +627,154 @@ svg.azul {
   color: var(--grafito);
 }
 
+.libro-cabecera {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.buscar {
+  position: relative;
+  width: min(280px, 100%);
+  margin-bottom: 8px;
+}
+.buscar svg {
+  position: absolute;
+  left: 13px;
+  top: 11px;
+  color: var(--grafito);
+}
+.buscar input[type="search"] {
+  min-height: 40px;
+  padding-block: 6px;
+  padding-left: 40px;
+}
+.libro .resumen th[role="rowheader"] {
+  font-weight: 500;
+}
+
+/* ── Evolución */
+.evolucion {
+  padding: 24px 28px 18px;
+  --rep: var(--x);
+  --sop: #0d8f6f;
+}
+.evolucion figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+.leyenda {
+  display: flex;
+  gap: 18px;
+  color: var(--grafito);
+}
+.leyenda li::before,
+.globo dt[class]::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 3px;
+}
+.evolucion .rep::before,
+.par .rep {
+  background: var(--rep);
+}
+.evolucion .sop::before,
+.par .sop {
+  background: var(--sop);
+}
+.grafico {
+  position: relative;
+  margin-top: 26px;
+  padding-left: 68px;
+}
+.eje {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 180px;
+}
+.eje span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-bottom: 1px solid var(--hilo);
+  color: var(--grafito);
+  font-size: 13px;
+  line-height: 0;
+}
+.eje span::first-line {
+  background: var(--hoja);
+}
+.columnas {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.columnas li {
+  position: relative;
+}
+.columnas a {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-radius: 8px;
+  color: var(--tinta);
+  font-weight: 500;
+  text-decoration: none;
+}
+.columnas a:hover {
+  background: rgb(14 15 18 / 4%);
+}
+.par {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 180px;
+}
+.par i {
+  width: min(24px, 36%);
+  border-radius: 4px 4px 0 0;
+}
+.globo {
+  position: absolute;
+  left: calc(50% + 36px);
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: 4px;
+  width: 220px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--tinta);
+  color: #fff;
+  font-size: 14px;
+  pointer-events: none;
+}
+.columnas li:last-child:not(:first-child) .globo {
+  left: auto;
+  right: calc(50% + 36px);
+}
+.globo div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.globo dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Carpeta */
 .pagina > .finalizado {
   gap: 22px;
@@ -734,7 +903,22 @@ input[aria-invalid="true"] {
   color: var(--grafito);
 }
 
+.con-boton {
+  position: relative;
+}
+.con-boton input {
+  padding-right: 48px;
+}
+.con-boton .icono-boton {
+  position: absolute;
+  right: 2px;
+  top: 1px;
+}
+
 /* ── Revisión */
+.tras-titulo {
+  margin-top: -18px;
+}
 .volver {
   display: inline-flex;
   align-items: center;
@@ -1030,6 +1214,15 @@ input[aria-invalid="true"] {
 .portada h1 {
   font-size: 23px;
 }
+.probar {
+  display: grid;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hilo);
+}
+.probar p:not(.error) {
+  color: var(--grafito);
+}
 .restaurar {
   padding-top: 14px;
   border-top: 1px solid var(--hilo);
@@ -1185,10 +1378,18 @@ input[aria-invalid="true"] {
   .carpetas .hueco {
     display: none;
   }
+  .pestanas {
+    width: 100%;
+    gap: 0;
+  }
   .pestanas button {
-    flex: 1;
-    padding-inline: 8px;
+    flex: 1 1 auto;
+    padding-inline: 6px;
     font-size: 15px;
+    white-space: nowrap;
+  }
+  .pestanas .cuenta {
+    display: none;
   }
   .cuadricula {
     border-radius: 0 0 12px 12px;
@@ -1260,6 +1461,45 @@ input[aria-invalid="true"] {
   .libro tfoot .c-base,
   .libro tfoot .c-tipo {
     display: none;
+  }
+  .libro .solo-ancho {
+    display: none;
+  }
+  .libro .resumen thead {
+    position: static;
+    clip-path: none;
+    display: block;
+  }
+  .libro .resumen tr {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .libro .resumen th {
+    background: none;
+    white-space: normal;
+  }
+  .buscar {
+    width: 100%;
+    margin-bottom: 2px;
+  }
+  .evolucion {
+    padding: 18px 16px 12px;
+  }
+  .grafico {
+    padding-left: 58px;
+  }
+  .columnas .anio {
+    display: none;
+  }
+  /* Sin sitio a los lados: el detalle va encima del gráfico. */
+  .columnas li {
+    position: static;
+  }
+  .columnas li .globo,
+  .columnas li:last-child:not(:first-child) .globo {
+    inset: -12px 0 auto auto;
+  }
+  .demo {
+    padding-inline: 16px;
   }
   .mesa > .hoja {
     padding: 20px 16px 0;

@@ -3,7 +3,26 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
-  serverExternalPackages: ["better-sqlite3"],
+  serverExternalPackages: [
+    "better-sqlite3",
+    "@napi-rs/canvas",
+    "pdfjs-dist",
+    "tesseract.js",
+  ],
+  // El lector gratuito carga estos archivos por su ruta: hay que nombrarlos para que viajen con la aplicación.
+  outputFileTracingIncludes: {
+    "/*": [
+      "./ejemplos/**/*",
+      "./node_modules/@napi-rs/canvas*/**/*",
+      "./node_modules/@tesseract.js-data/spa/4.0.0_best_int/*",
+      "./node_modules/pdfjs-dist/package.json",
+      "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+      "./node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm,iccs}/**/*",
+      "./node_modules/tesseract.js/**/*",
+      "./node_modules/tesseract.js-core/*lstm*",
+    ],
+  },
   devIndicators: false,
   agentRules: false,
   poweredByHeader: false,
