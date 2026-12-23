@@ -239,7 +239,7 @@ test("ciclo completo de un trimestre", async ({ page }) => {
     await disparar.click();
     // La cámara de mentira no enseña una factura: se puede escribir a mano o borrar.
     await expect(
-      page.getByRole("heading", { name: "Escribe los datos" }),
+      page.getByRole("heading", { name: "Completa los datos" }),
     ).toBeVisible({ timeout: 60_000 });
     await page.getByRole("button", { name: "Borrar factura" }).click();
     await page

@@ -55,8 +55,8 @@ export function finalizarTrimestre(id: number, nombre: string): Trimestre {
   if (pendientes)
     throw new ErrorUsuario(
       pendientes === 1
-        ? "Queda 1 factura sin revisar. Impórtala o descártala antes de finalizar."
-        : `Quedan ${pendientes} facturas sin revisar. Impórtalas o descártalas antes de finalizar.`,
+        ? "Queda 1 factura por comprobar. Impórtala o descártala antes de finalizar."
+        : `Quedan ${pendientes} facturas por comprobar. Impórtalas o descártalas antes de finalizar.`,
       409,
     );
   if (!facturas.length)

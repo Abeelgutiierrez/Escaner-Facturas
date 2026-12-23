@@ -282,9 +282,7 @@ export function interpretar(
   }));
   const avisos: string[] = [];
   if (!r.es_factura)
-    avisos.push(
-      "Este documento no parece una factura. Si no lo es, descártalo.",
-    );
+    avisos.push("Este documento no parece una factura. Si no lo es, bórralo.");
   if (r.varias_facturas)
     avisos.push(
       "Este archivo parece contener varias facturas. Sube cada una por separado.",

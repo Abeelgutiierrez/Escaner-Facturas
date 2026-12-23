@@ -6,6 +6,7 @@ import { Documento } from "@/components/documento";
 import { Ficha } from "@/components/ficha";
 import { Refrescar } from "@/components/refrescar";
 import { Revision } from "@/components/revision";
+import { comprobar } from "@/domain/factura";
 import { SITIO } from "@/domain/libro";
 import { buscarFactura, contactos, facturasDe } from "@/server/facturas";
 import { exigirSesion } from "@/server/sesion";
@@ -35,6 +36,9 @@ export default async function PaginaFactura({
     );
   const cerrado = t.estado === "cerrado";
   const importada = f.estado === "importada";
+  const faltan =
+    comprobar(f.datos, { periodo: t, nifNegocio: negocio.nif }).errores.length >
+    0;
   return (
     <div className="ancho pagina">
       <Link className="volver" href={importada ? `/trimestre/${t.id}` : "/"}>
@@ -59,8 +63,8 @@ export default async function PaginaFactura({
           ? f.datos.nombre
           : f.estado === "leyendo"
             ? "Leyendo la factura"
-            : f.estado === "error"
-              ? "Escribe los datos"
+            : f.estado === "error" || faltan
+              ? "Completa los datos"
               : "¿Está bien?"}
       </h1>
       <div className={f.archivo ? "mesa" : "mesa sola"}>

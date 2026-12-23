@@ -225,7 +225,7 @@ describe("finalizar trimestre", () => {
       subirFactura(t.id, "a.pdf", ejemplo("emitida-web.pdf")).id,
     );
     expect(() => finalizarTrimestre(t.id, "x")).toThrow(
-      /Queda 1 factura sin revisar/,
+      /Queda 1 factura por comprobar/,
     );
     importarFactura(f.id, {
       datos: { ...f.datos, numero: "A/1:?" },
