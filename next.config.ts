@@ -20,7 +20,9 @@ const config: NextConfig = {
       "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
       "./node_modules/pdfjs-dist/{cmaps,standard_fonts,wasm,iccs}/**/*",
       "./node_modules/tesseract.js/**/*",
-      "./node_modules/tesseract.js-core/*lstm*",
+      "./node_modules/tesseract.js-core/*",
+      // Lo que Tesseract pide desde su propio proceso.
+      "./node_modules/{bmp-js,is-url,node-fetch,regenerator-runtime,tr46,wasm-feature-detect,webidl-conversions,whatwg-url,zlibjs}/**/*",
     ],
   },
   devIndicators: false,

@@ -71,7 +71,7 @@ jobs:
             grep -q 'Leyendo los datos' pagina.html || break
             sleep 2
           done
-          for quien in 'Clínica Dental Rovira' 'Gestoria Puig' 'El Cruce' 'Taverna del Raval'; do grep -q "$quien" pagina.html; done
+          for quien in 'Clínica Dental Rovira' 'Gestoria Puig' 'El Cruce' 'Taverna del Raval'; do grep -q "$quien" pagina.html || { echo "Sin leer: $quien"; docker compose logs --tail 40; exit 1; }; done
           docker stats --no-stream
           curl -fsS -b galletas -X DELETE -H 'Origin: http://localhost:3000' localhost:3000/api/ejemplo
       - name: Configura un negocio y descarga su Excel
