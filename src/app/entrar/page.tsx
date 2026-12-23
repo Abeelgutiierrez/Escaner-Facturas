@@ -25,8 +25,10 @@ export default async function Entrar({
   const nueva = modo === "crear";
   return (
     <main className="portada">
-      <Logo className="logo-grande" />
-      <section className="hoja">
+      <div className="impresora">
+        <Logo className="logo-grande" />
+      </div>
+      <section className="hoja dientes">
         {modo !== "falta" ? (
           <>
             <h1>{nueva ? "Crea tu contraseña" : "Tus facturas y tu IVA"}</h1>

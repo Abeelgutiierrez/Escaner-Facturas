@@ -1,16 +1,13 @@
-import {
-  ArrowRight,
-  CircleAlert,
-  CircleCheck,
-  LoaderCircle,
-} from "lucide-react";
+import { ArrowRight, CircleCheck } from "lucide-react";
 import Link from "next/link";
+import { Maquina } from "@/components/maquina";
 import { NuevoTrimestre } from "@/components/nuevo-trimestre";
 import { Refrescar } from "@/components/refrescar";
 import { Subir } from "@/components/subir";
 import { euros } from "@/domain/dinero";
 import { totalCalculado, type Factura } from "@/domain/factura";
-import { SITIO } from "@/domain/libro";
+import { ivaDe, SITIO } from "@/domain/libro";
+import { fechaCorta } from "@/domain/trimestre";
 import { facturasDe } from "@/server/facturas";
 import { exigirSesion } from "@/server/sesion";
 import {
@@ -46,25 +43,33 @@ export default async function Anadir({
   return (
     <>
       {pendientes.some((f) => f.estado === "leyendo") && <Refrescar />}
-      <section className="franja portico">
-        <div className="ancho medio">
-          <h1>{actual ? "Añade una factura" : "Empieza un trimestre"}</h1>
-          <p>
-            {actual
-              ? "Se lee sola. Tú solo dices si está bien."
-              : "Los anteriores están cerrados. Crea el siguiente para añadir facturas."}
-          </p>
-        </div>
-      </section>
-      <div className="ancho medio pagina sube">
-        {actual ? (
-          <Subir trimestreId={actual.id} />
-        ) : (
-          <div className="hoja empezar">
-            <NuevoTrimestre propuesto={periodoPropuesto()} />
+      {actual ? (
+        <Subir
+          trimestreId={actual.id}
+          ticket={<TicketSalida f={recien ?? ultimas[0]} />}
+        />
+      ) : (
+        <section className="campo-azul">
+          <div className="ancho subir-dentro">
+            <div className="subir-texto">
+              <h1>Empieza un trimestre</h1>
+              <p>
+                Los anteriores están cerrados. Crea el siguiente para añadir
+                facturas.
+              </p>
+              <div>
+                <NuevoTrimestre propuesto={periodoPropuesto()} />
+              </div>
+            </div>
+            <div className="escena">
+              <Maquina estado="quieta">
+                <TicketSalida f={ultimas[0]} />
+              </Maquina>
+            </div>
           </div>
-        )}
-
+        </section>
+      )}
+      <div className="ancho pagina">
         {recien && (
           <p className="hecha" role="status">
             <CircleCheck size={20} aria-hidden />
@@ -92,7 +97,7 @@ export default async function Anadir({
                 </Link>
               )}
             </div>
-            <ul className="hoja lista pendientes">
+            <ul className="pendientes">
               {pendientes.map((f) => (
                 <Pendiente key={f.id} f={f} />
               ))}
@@ -108,7 +113,7 @@ export default async function Anadir({
                 Ver el registro
               </Link>
             </div>
-            <ul className="hoja lista">
+            <ul className="lista">
               {ultimas.map((f) => (
                 <li key={f.id}>
                   <Link href={`/factura/${f.id}`}>
@@ -130,34 +135,68 @@ export default async function Anadir({
   );
 }
 
+/** Lo último guardado, tal como sale por la máquina. */
+function TicketSalida({ f }: { f?: Factura }) {
+  if (!f)
+    return (
+      <>
+        <b>Tu factura, leída</b>
+        <p>Nombre, fecha, IVA y total. Listo para tu Excel.</p>
+      </>
+    );
+  const d = f.datos;
+  return (
+    <>
+      <b>{d.nombre}</b>
+      <p>
+        <span>{SITIO[d.tipo]}</span>
+        <span>{fechaCorta(d.fecha)}</span>
+      </p>
+      <p>
+        <span>IVA</span>
+        <span>{euros(ivaDe(f))}</span>
+      </p>
+      <strong>{euros(d.total ?? totalCalculado(d))}</strong>
+      <span className="sello">Guardada</span>
+    </>
+  );
+}
+
+/** Una factura por comprobar, como un papel encima de la mesa. */
 function Pendiente({ f }: { f: Factura }) {
   const { datos: d } = f;
+  const foto = f.archivo && f.mime?.startsWith("image/");
+  const papel = (
+    <span className="papel-foto" aria-hidden>
+      {foto ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/api/facturas/${f.id}/documento`} alt="" loading="lazy" />
+      ) : (
+        <i className="factura-dibujo" />
+      )}
+    </span>
+  );
   if (f.estado === "leyendo")
     return (
-      <li className="leyendo">
-        <span>
-          <b>{f.archivoNombre}</b>
-          <small>Leyendo los datos…</small>
-        </span>
-        <LoaderCircle size={20} className="gira" aria-hidden />
+      <li className="papel dientes leyendo">
+        {papel}
+        <b>{f.archivoNombre}</b>
+        <small>Leyendo los datos…</small>
       </li>
     );
   const fallo = f.estado === "error";
   return (
     <li>
-      <Link href={`/factura/${f.id}`}>
-        <span>
-          <b>{(!fallo && d.nombre) || f.archivoNombre}</b>
-          <small className={fallo ? "rojo" : ""}>
-            {fallo
-              ? "No se ha podido leer. Ábrela para escribir los datos."
-              : f.archivoNombre}
-          </small>
-        </span>
-        {fallo ? (
-          <CircleAlert size={20} className="rojo" aria-hidden />
-        ) : (
-          d.total !== null && <span className="importe">{euros(d.total)}</span>
+      <Link className="papel dientes" href={`/factura/${f.id}`}>
+        {papel}
+        <b>{(!fallo && d.nombre) || f.archivoNombre}</b>
+        <small className={fallo ? "rojo" : ""}>
+          {fallo
+            ? "No se ha podido leer. Ábrela para escribir los datos."
+            : f.archivoNombre}
+        </small>
+        {!fallo && d.total !== null && (
+          <span className="importe">{euros(d.total)}</span>
         )}
       </Link>
     </li>

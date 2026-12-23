@@ -1,17 +1,25 @@
 "use client";
-import { Camera, FileUp, LoaderCircle } from "lucide-react";
+import { Camera, FileUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, mensaje } from "@/lib/api";
 import { prepararImagen } from "@/lib/imagen";
 import { Camara } from "./camara";
+import { Maquina } from "./maquina";
 
 const FORMATOS = "application/pdf,image/jpeg,image/png,image/webp";
 type Fallo = { nombre: string; texto: string };
 
 /** PDF, foto guardada o foto en el momento. Con una sola factura pasa directamente a comprobarla. */
-export function Subir({ trimestreId }: { trimestreId: number }) {
+export function Subir({
+  trimestreId,
+  ticket,
+}: {
+  trimestreId: number;
+  /** Lo que asoma por la salida de la máquina. */
+  ticket: ReactNode;
+}) {
   const router = useRouter();
   const camara = useRef<HTMLInputElement>(null);
   const archivos = useRef<HTMLInputElement>(null);
@@ -91,6 +99,19 @@ export function Subir({ trimestreId }: { trimestreId: number }) {
     };
   }, []);
 
+  // La máquina se gira un poco hacia el ratón.
+  const escena = useRef<HTMLDivElement>(null);
+  const mirar = (e: React.PointerEvent) => {
+    if (
+      e.pointerType !== "mouse" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const x = e.clientX / innerWidth - 0.5;
+    const y = e.clientY / innerHeight - 0.5;
+    escena.current!.style.transform = `rotateY(${x * 16}deg) rotateX(${y * -9}deg)`;
+  };
+
   const elegir = (e: React.ChangeEvent<HTMLInputElement>) => {
     const lista = [...(e.target.files ?? [])];
     e.target.value = "";
@@ -98,8 +119,9 @@ export function Subir({ trimestreId }: { trimestreId: number }) {
   };
   return (
     <section
-      className={`subir hoja ${encima ? "encima" : ""}`}
+      className={`campo-azul subir ${encima ? "encima" : ""}`}
       aria-label="Añadir facturas"
+      onPointerMove={mirar}
     >
       <input
         ref={camara}
@@ -118,58 +140,78 @@ export function Subir({ trimestreId }: { trimestreId: number }) {
         onChange={elegir}
         data-testid="archivos"
       />
-      {subiendo ? (
-        <p className="subir-estado" role="status">
-          <LoaderCircle size={34} className="gira" aria-hidden />
-          {subiendo.total === 1
-            ? "Subiendo la factura…"
-            : `Subiendo ${Math.min(subiendo.hechas + 1, subiendo.total)} de ${subiendo.total}…`}
-        </p>
-      ) : (
-        <>
-          <p className="subir-lema no-movil">
-            <FileUp size={40} strokeWidth={1.5} aria-hidden />
-            {encima
-              ? "Suéltala aquí"
-              : "Arrastra aquí tus facturas, en PDF o en foto"}
-          </p>
-          <div className="subir-botones">
-            <button
-              type="button"
-              className="boton azul solo-movil"
-              onClick={() => camara.current?.click()}
+      <div className="ancho subir-dentro">
+        <div className="subir-texto">
+          <h1>
+            {subiendo
+              ? "Ya la tengo"
+              : encima
+                ? "Suéltala aquí"
+                : "Mete aquí la factura"}
+          </h1>
+          {subiendo ? (
+            <p className="subir-estado" role="status">
+              {subiendo.total === 1
+                ? "Subiendo la factura…"
+                : `Subiendo ${Math.min(subiendo.hechas + 1, subiendo.total)} de ${subiendo.total}…`}
+            </p>
+          ) : (
+            <>
+              <p>
+                Se lee sola. Tú solo dices si está bien.
+                <span className="no-movil">
+                  {" "}
+                  Arrastra un PDF o una foto, o varios a la vez.
+                </span>
+              </p>
+              <div className="subir-botones">
+                <button
+                  type="button"
+                  className="boton solo-movil"
+                  onClick={() => camara.current?.click()}
+                >
+                  <Camera size={26} aria-hidden /> Hacer una foto
+                </button>
+                <button
+                  type="button"
+                  className="boton elegir"
+                  onClick={() => archivos.current?.click()}
+                >
+                  <FileUp size={20} aria-hidden /> Elegir PDF o foto
+                </button>
+                <Camara
+                  desactivada={!!subiendo}
+                  alHacer={(foto) => void subir([foto])}
+                />
+              </div>
+              <Link
+                className="enlace"
+                href={`/factura/nueva?trimestre=${trimestreId}`}
+              >
+                No la tengo, escribirla a mano
+              </Link>
+            </>
+          )}
+          {fallos.length > 0 && (
+            <ul className="fallos" role="alert">
+              {fallos.map((f, i) => (
+                <li key={i}>
+                  <b>{f.nombre}</b> {f.texto}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="escena">
+          <div ref={escena}>
+            <Maquina
+              estado={subiendo ? "traga" : encima ? "abierta" : "quieta"}
             >
-              <Camera size={24} aria-hidden /> Hacer una foto
-            </button>
-            <button
-              type="button"
-              className="boton elegir"
-              onClick={() => archivos.current?.click()}
-            >
-              <FileUp size={20} aria-hidden /> Elegir PDF o foto
-            </button>
-            <Camara
-              desactivada={!!subiendo}
-              alHacer={(foto) => void subir([foto])}
-            />
+              {ticket}
+            </Maquina>
           </div>
-          <Link
-            className="enlace"
-            href={`/factura/nueva?trimestre=${trimestreId}`}
-          >
-            No la tengo, escribirla a mano
-          </Link>
-        </>
-      )}
-      {fallos.length > 0 && (
-        <ul className="fallos" role="alert">
-          {fallos.map((f, i) => (
-            <li key={i}>
-              <b>{f.nombre}</b> {f.texto}
-            </li>
-          ))}
-        </ul>
-      )}
+        </div>
+      </div>
     </section>
   );
 }

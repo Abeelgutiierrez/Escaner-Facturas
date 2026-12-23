@@ -16,8 +16,10 @@ export default async function PrimeraVez() {
   if (negocio()) redirect("/");
   return (
     <main className="portada">
-      <Logo className="logo-grande" />
-      <section className="hoja">
+      <div className="impresora">
+        <Logo className="logo-grande" />
+      </div>
+      <section className="hoja dientes">
         <h1>Configura tu negocio</h1>
         <p>Solo se hace una vez. Podrás cambiarlo en Ajustes.</p>
         <FormularioNegocio

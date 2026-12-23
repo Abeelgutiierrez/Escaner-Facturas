@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleCheck, LoaderCircle } from "lucide-react";
+import { ArrowLeft, CircleCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -69,16 +69,22 @@ export default async function PaginaFactura({
       </h1>
       <div className={f.archivo ? "mesa" : "mesa sola"}>
         {f.archivo && (
-          <Documento id={f.id} mime={f.mime!} nombre={f.archivoNombre!} />
+          <Documento
+            id={f.id}
+            mime={f.mime!}
+            nombre={f.archivoNombre!}
+            leyendo={f.estado === "leyendo"}
+          />
         )}
-        <div className="hoja">
+        <div className="hoja dientes">
           {f.estado === "leyendo" ? (
-            <p className="espera" role="status">
+            <div className="espera">
               <Refrescar />
-              <LoaderCircle className="gira" aria-hidden /> Son unos segundos…
-            </p>
+              <p role="status">Sacando los datos. Son unos segundos…</p>
+              <span className="imprimiendo" aria-hidden />
+            </div>
           ) : cerrado ? (
-            <Ficha d={f.datos} />
+            <Ficha d={f.datos} guardada />
           ) : (
             <Revision
               key={`${f.id}-${f.estado}`}

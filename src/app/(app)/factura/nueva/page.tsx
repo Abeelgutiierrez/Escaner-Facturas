@@ -27,7 +27,7 @@ export default async function Nueva({
       </Link>
       <h1>Escribe los datos</h1>
       <div className="mesa sola">
-        <div className="hoja">
+        <div className="hoja dientes">
           <Revision
             factura={null}
             inicial={datosVacios()}

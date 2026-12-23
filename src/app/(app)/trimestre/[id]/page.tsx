@@ -1,9 +1,4 @@
-import {
-  ArrowRight,
-  Download,
-  FileSpreadsheet,
-  FolderArchive,
-} from "lucide-react";
+import { ArrowRight, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,6 +6,7 @@ import { AccionTrimestre } from "@/components/cerrar-trimestre";
 import { Libro } from "@/components/libro";
 import { NuevoTrimestre } from "@/components/nuevo-trimestre";
 import { OtroTrimestre } from "@/components/otro-trimestre";
+import { CuentaIva } from "@/components/tira";
 import { euros } from "@/domain/dinero";
 import { totales } from "@/domain/libro";
 import { cuenta303, hoyEnMadrid, plazo303 } from "@/domain/trimestre";
@@ -51,7 +47,7 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
   return (
     <>
       <section className="franja">
-        <div className="ancho medio">
+        <div className="ancho">
           <div className="franja-titulo">
             <h1>{t.nombre}</h1>
             {trimestres.length > 1 && (
@@ -62,24 +58,7 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
               />
             )}
           </div>
-          <dl className="cuenta-iva">
-            <div>
-              <dt>IVA que has cobrado</dt>
-              <dd>{euros(repercutido)}</dd>
-            </div>
-            <div className="menos">
-              <dt>IVA que has pagado</dt>
-              <dd>{euros(soportado)}</dd>
-            </div>
-            <div className="igual">
-              <dt>
-                {resultado < 0
-                  ? "A tu favor en Hacienda"
-                  : "A pagar a Hacienda"}
-              </dt>
-              <dd>{euros(Math.abs(resultado))}</dd>
-            </div>
-          </dl>
+          <CuentaIva cobrado={repercutido} pagado={soportado} />
           <p className="plazo">
             Modelo 303: se presenta {plazo303(t)}.
             {!cerrado && <b> {cuenta303(t, hoyEnMadrid())}.</b>}
@@ -87,12 +66,14 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <div className="ancho medio pagina sube">
-        <section className="hoja guardado" aria-labelledby="t-guardado">
+      <div className="ancho pagina">
+        <section className="guardado" aria-labelledby="t-guardado">
           <h2 id="t-guardado">Dónde está guardado</h2>
           <ul>
             <li>
-              <FileSpreadsheet size={26} className="verde" aria-hidden />
+              <span className="objeto excel" aria-hidden>
+                <i />
+              </span>
               <div>
                 <b>{nombreExcel(t)}</b>
                 <small>
@@ -113,7 +94,11 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
             </li>
             {guardadas.length > 0 && (
               <li>
-                <FolderArchive size={26} className="azul" aria-hidden />
+                <span className="objeto carpeta" aria-hidden>
+                  <i />
+                  <i />
+                  <b />
+                </span>
                 <div>
                   <b>{t.carpeta ?? t.nombre}</b>
                   <small>

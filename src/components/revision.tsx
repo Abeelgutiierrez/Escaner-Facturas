@@ -107,6 +107,7 @@ export function Revision({
   const [error, setError] = useState("");
   const [duplicada, setDuplicada] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [sellada, setSellada] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [extras, setExtras] = useState(
     Boolean(inicial.recargo || inicial.retencion || inicial.deducible < 100),
@@ -212,6 +213,11 @@ export function Revision({
       const f = factura
         ? await api<Factura>("PUT", `facturas/${factura.id}`, cuerpo)
         : await api<Factura>("POST", "facturas", cuerpo);
+      if (!importada) {
+        // Un instante para ver caer el sello.
+        setSellada(true);
+        await new Promise((r) => setTimeout(r, 650));
+      }
       router.push(
         !importada && siguiente
           ? `/factura/${siguiente}?anterior=${f.id}`
@@ -260,13 +266,18 @@ export function Revision({
   ];
   return (
     <form
-      className="revision"
+      className={`revision ${sellada ? "sellada" : ""}`}
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
         void guardar();
       }}
     >
+      {sellada && (
+        <span className="sello cae" aria-hidden>
+          Guardada
+        </span>
+      )}
       {avisosLectura.map((a, i) => (
         <p key={i} className="cinta">
           <CircleAlert size={18} aria-hidden /> {a}
@@ -543,6 +554,7 @@ export function Revision({
         <>
           <Ficha
             d={datos}
+            guardada={importada}
             notas={CAMPOS.flatMap((campo) =>
               notas(campo).map((n) => ({ campo, texto: n.texto })),
             )}

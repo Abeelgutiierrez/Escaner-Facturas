@@ -95,7 +95,7 @@ test("el negocio de ejemplo enseña la aplicación llena y se borra", async ({
   await entrar(page);
   await page.getByRole("button", { name: "Ver un ejemplo" }).click();
   await expect(
-    page.getByRole("heading", { name: "Añade una factura" }),
+    page.getByRole("heading", { name: "Mete aquí la factura" }),
   ).toBeVisible();
   // Estas cuatro se leen de verdad, dos de ellas desde una foto.
   const pendientes = page.locator(".pendientes a");
@@ -172,7 +172,7 @@ test("ciclo completo de un trimestre", async ({ page }) => {
     await page.getByLabel("Año").fill("2026");
     await page.getByRole("button", { name: "Empezar" }).click();
     await expect(
-      page.getByRole("heading", { name: "Añade una factura" }),
+      page.getByRole("heading", { name: "Mete aquí la factura" }),
     ).toBeVisible();
     await accesible(page);
     await foto(page, "03-vacio");
@@ -256,7 +256,7 @@ test("ciclo completo de un trimestre", async ({ page }) => {
       .getByRole("button", { name: "Borrar factura" })
       .click();
     await expect(
-      page.getByRole("heading", { name: "Añade una factura" }),
+      page.getByRole("heading", { name: "Mete aquí la factura" }),
     ).toBeVisible();
   });
 
@@ -344,7 +344,7 @@ test("ciclo completo de un trimestre", async ({ page }) => {
     );
     await page.getByRole("button", { name: "Crear trimestre" }).click();
     await expect(
-      page.getByRole("heading", { name: "Añade una factura" }),
+      page.getByRole("heading", { name: "Mete aquí la factura" }),
     ).toBeVisible();
     await page.goto("/archivo");
     await expect(
@@ -379,6 +379,11 @@ test("en el móvil todo cabe y se puede hacer una foto", async ({ browser }) => 
     page.getByRole("button", { name: "Hacer una foto" }),
   ).toBeVisible();
   await sinDesborde(page);
+  // También en los móviles más estrechos.
+  const medida = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await sinDesborde(page);
+  await page.setViewportSize(medida);
   await accesible(page);
   await foto(page, "20-movil-anadir");
   await page

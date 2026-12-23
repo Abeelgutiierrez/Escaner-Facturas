@@ -7,16 +7,19 @@ export function Documento({
   id,
   mime,
   nombre,
+  leyendo = false,
 }: {
   id: string;
   mime: string;
   nombre: string;
+  /** Se está leyendo: la recorre un haz de luz. */
+  leyendo?: boolean;
 }) {
   const [ampliada, setAmpliada] = useState(false);
   const url = `/api/facturas/${id}/documento`;
   const pdf = mime === "application/pdf";
   return (
-    <figure className="documento">
+    <figure className={`documento ${leyendo ? "leyendo" : ""}`}>
       <figcaption>
         <span title={nombre}>{nombre}</span>
         {!pdf && (

@@ -1,12 +1,15 @@
-/* ANAX Facturas. Mismos colores, letras y hojas que las webs de ANAX, Reservas y Firma. */
+/*
+ * ANAX Facturas es una máquina de tickets: negro, azul de ANAX y papel.
+ * El papel tiene el borde cortado y los botones son teclas que se hunden.
+ */
 :root {
   --negro: #000;
   --tinta: #0e0f12;
   --grafito: #4d515b;
   --claro: #b4b8c1;
-  --papel: #f2f3f5;
+  --papel: #e7ecf5;
   --hoja: #fff;
-  --hilo: #dcdfe5;
+  --hilo: #d3dae7;
   --borde: #868b96;
   --x: #2e7bff;
   --x-texto: #1858d6;
@@ -15,7 +18,8 @@
   --rojo: #b42318;
   --ambar: #7a4b00;
   --ambar-suave: #fff3d6;
-  --sombra: 0 1px 2px rgb(14 15 18 / 4%), 0 10px 28px -16px rgb(14 15 18 / 18%);
+  --sale: cubic-bezier(0.23, 1, 0.32, 1);
+  --mueve: cubic-bezier(0.77, 0, 0.175, 1);
   --titulares: var(--fuente-titulares), system-ui, sans-serif;
   color-scheme: light;
 }
@@ -123,9 +127,55 @@ code {
   padding-inline: 24px;
 }
 .hoja {
-  border-radius: 16px;
   background: var(--hoja);
-  box-shadow: var(--sombra);
+}
+/* Borde de abajo cortado, como el papel de una impresora de tickets. */
+.dientes {
+  position: relative;
+}
+.dientes::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 0.5px);
+  left: 0;
+  right: 0;
+  height: 9px;
+  background: var(--hoja);
+  mask: conic-gradient(
+      from -45deg at bottom,
+      #0000,
+      #000 1deg 89deg,
+      #0000 90deg
+    )
+    50% / 18px 100%;
+}
+/* Una factura sin letras: título, renglones y total. */
+.factura-dibujo {
+  display: block;
+  background:
+    linear-gradient(var(--x) 0 0) 12% 10% / 34% 7% no-repeat,
+    linear-gradient(#c3cad8 0 0) 88% 11% / 20% 3% no-repeat,
+    linear-gradient(#c3cad8 0 0) 12% 24% / 46% 2.4% no-repeat,
+    linear-gradient(#c3cad8 0 0) 12% 30% / 38% 2.4% no-repeat,
+    linear-gradient(var(--tinta) 0 0) 50% 42% / 76% 1% no-repeat,
+    linear-gradient(#c3cad8 0 0) 12% 50% / 50% 2.4% no-repeat,
+    linear-gradient(#8f98a9 0 0) 88% 50% / 14% 2.4% no-repeat,
+    linear-gradient(#c3cad8 0 0) 12% 58% / 42% 2.4% no-repeat,
+    linear-gradient(#8f98a9 0 0) 88% 58% / 14% 2.4% no-repeat,
+    linear-gradient(#c3cad8 0 0) 12% 66% / 47% 2.4% no-repeat,
+    linear-gradient(#8f98a9 0 0) 88% 66% / 14% 2.4% no-repeat,
+    linear-gradient(var(--tinta) 0 0) 88% 86% / 32% 6% no-repeat,
+    var(--hoja);
+}
+.sello {
+  display: inline-block;
+  padding: 5px 11px 6px;
+  border: 3px solid var(--x-texto);
+  border-radius: 6px;
+  color: var(--x-texto);
+  font: 700 15px/1 var(--titulares);
+  letter-spacing: -0.03em;
+  transform: rotate(-9deg);
 }
 .solo-movil {
   display: none !important;
@@ -140,31 +190,41 @@ code {
   min-height: 46px;
   padding: 10px 22px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--tinta);
   color: #fff;
+  box-shadow: 0 var(--alto) 0 var(--canto);
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  --alto: 5px;
+  --canto: #4a4e59;
 }
 .boton:hover:not(:disabled) {
   background: #2a2c33;
 }
+.boton:active:not(:disabled) {
+  --alto: 1px;
+  transform: translateY(4px);
+}
 .boton.azul {
+  --canto: #0c3484;
   background: var(--x-texto);
 }
 .boton.azul:hover:not(:disabled) {
   background: #1149b8;
 }
 .boton.rojo {
+  --canto: #6d130c;
   background: var(--rojo);
 }
 .boton.suave {
-  background: var(--papel);
+  --canto: #b3bccd;
+  background: #f1f4fa;
   color: var(--tinta);
 }
 .boton.suave:hover:not(:disabled) {
-  background: var(--hilo);
+  background: #fff;
 }
 .icono-boton {
   display: inline-grid;
@@ -261,8 +321,7 @@ code {
   justify-content: center;
   gap: 4px 18px;
   padding: 6px 24px;
-  background: var(--x-suave);
-  color: #103a8c;
+  background: var(--hoja);
 }
 .demo > button {
   min-height: 36px;
@@ -274,7 +333,8 @@ code {
   text-underline-offset: 3px;
 }
 .franja {
-  padding: 26px 0 92px;
+  overflow: clip;
+  padding: 40px 0 52px;
   background: var(--negro);
   color: #fff;
 }
@@ -285,57 +345,104 @@ code {
   justify-content: space-between;
   gap: 16px;
 }
-/* La cuenta del IVA: repercutido − soportado = resultado */
-.cuenta-iva {
+/* La cuenta del IVA: el resultado, enorme, y la tira de papel que lo explica. */
+.cuenta-iva,
+.cuenta-iva dl {
   display: grid;
-  grid-template-columns: auto auto 1fr;
-  margin-top: 34px;
+  grid-template-columns: 1fr auto;
+  gap: 18px 24px;
 }
-.cuenta-iva > div {
-  display: flex;
-  flex-direction: column-reverse;
-  position: relative;
-  padding-right: 74px;
+.cuenta-iva {
+  margin-top: 30px;
 }
-.cuenta-iva dd {
-  font: 500 clamp(22px, 3.3vw, 40px) / 1.1 var(--titulares);
-  letter-spacing: -0.045em;
-  white-space: nowrap;
-}
-.cuenta-iva dt {
-  margin-top: 8px;
-  color: var(--claro);
-}
-.cuenta-iva .menos::before,
-.cuenta-iva .igual::before {
-  content: "";
-  position: absolute;
-  left: -51px;
-  top: calc(clamp(22px, 3.3vw, 40px) * 0.55 - 3px);
-  width: 28px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--x);
-}
-.cuenta-iva .igual::before {
-  height: 18px;
-  margin-top: -6px;
-  border-radius: 0;
-  background:
-    radial-gradient(circle at 3px 3px, var(--x) 3px, #0000 3.4px) 0 0 / 100% 6px
-      no-repeat,
-    linear-gradient(var(--x) 0 0) center top / 24px 6px no-repeat,
-    linear-gradient(var(--x) 0 0) center bottom / 24px 6px no-repeat;
+.cuenta-iva dl {
+  display: contents;
 }
 .cuenta-iva .igual {
-  padding-right: 0;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column-reverse;
 }
 .cuenta-iva .igual dt {
   color: #fff;
+  font-size: 19px;
   font-weight: 600;
 }
+.cuenta-iva .igual dd {
+  margin-left: -0.05em;
+  font: 700 clamp(44px, 11.4vw, 148px) / 1.05 var(--titulares);
+  letter-spacing: -0.065em;
+  white-space: nowrap;
+}
+.cuenta-iva .cobrado,
+.cuenta-iva .menos {
+  grid-row: 3;
+}
+.cuenta-iva .menos {
+  text-align: right;
+}
+.cuenta-iva dt {
+  color: var(--claro);
+}
+.cuenta-iva .cobrado dd,
+.cuenta-iva .menos dd {
+  font: 500 clamp(19px, 2.4vw, 27px) / 1.25 var(--titulares);
+  letter-spacing: -0.04em;
+}
+.tira {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  height: 92px;
+  margin-top: 8px;
+  color: var(--tinta);
+  font-weight: 600;
+}
+.tira span {
+  flex: 1 1 0;
+  display: grid;
+  align-items: end;
+  min-width: 0;
+  padding: 12px 22px;
+  overflow: hidden;
+  white-space: nowrap;
+  container-type: inline-size;
+}
+@container (max-width: 125px) {
+  .tira b {
+    display: none;
+  }
+}
+.tira .queda {
+  background: var(--hoja);
+}
+.tira .compensa {
+  background: var(--x);
+}
+.tira span:first-child:not(:last-child) {
+  mask: conic-gradient(
+      from -135deg at right,
+      #0000,
+      #000 1deg 89deg,
+      #0000 90deg
+    )
+    0 0 / 100% 18.4px;
+}
+.tira span:last-child:not(:first-child) {
+  padding-left: 26px;
+  mask: conic-gradient(from 45deg at left, #0000, #000 1deg 89deg, #0000 90deg)
+    0 0 / 100% 18.4px;
+  transform: translate(8px, 7px) rotate(1.4deg);
+  transform-origin: 0 100%;
+}
+.tira .vacia {
+  place-items: center;
+  border: 2px dashed #5b5f69;
+  color: var(--claro);
+  font-weight: 500;
+}
 .plazo {
-  margin-top: 22px;
+  margin-top: 30px;
   color: var(--claro);
 }
 .plazo b {
@@ -346,14 +453,12 @@ code {
 /* ── Página */
 .pagina {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
   padding-block: 36px 80px;
 }
 .pagina > * {
   min-width: 0;
-}
-.pagina.sube {
-  margin-top: -92px;
 }
 .estrecha {
   max-width: 720px;
@@ -392,126 +497,281 @@ code {
   text-align: center;
 }
 
-/* ── Añadir: una sola hoja grande donde dejar la factura */
-.medio {
-  max-width: 860px;
-}
-.portico {
-  padding: 40px 0 132px;
-  text-align: center;
-}
-.portico h1 {
-  font-size: clamp(28px, 4.6vw, 44px);
-}
-.portico p {
-  margin-top: 10px;
-  color: var(--claro);
-  font-size: 18px;
-}
-.portico + .pagina.sube {
-  margin-top: -132px;
-}
-.pagina > .subir {
+/* ── Añadir: el campo azul y la máquina */
+.campo-azul {
   position: relative;
+  overflow: clip;
+  background: var(--x);
+}
+.campo-azul :focus-visible {
+  outline-color: var(--tinta);
+}
+.subir-dentro {
   display: grid;
-  gap: 22px;
-  align-content: center;
-  justify-items: center;
-  min-height: 320px;
-  padding: 36px 28px 28px;
-  text-align: center;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 32px;
+  min-height: 600px;
 }
-.subir::after {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  border: 2px dashed var(--claro);
-  border-radius: 10px;
-  pointer-events: none;
-}
-.subir.encima {
-  background: var(--x-suave);
-}
-.subir.encima::after {
-  border-color: var(--x);
-}
-.subir-lema,
-.subir-estado {
+.subir-texto {
+  align-self: center;
   display: grid;
-  gap: 12px;
-  justify-items: center;
+  gap: 24px;
+  justify-items: start;
+  padding-block: 48px;
+}
+.subir-texto h1 {
+  font-size: clamp(42px, 6.5vw, 88px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.06em;
+}
+.subir-texto p {
+  max-width: 27em;
   font-size: 19px;
   font-weight: 500;
 }
-.subir-lema svg,
-.subir-estado svg {
-  color: var(--x-texto);
+.subir-texto .subir-estado {
+  font: 600 24px/1.3 var(--titulares);
+  letter-spacing: -0.03em;
+}
+.subir-texto .enlace {
+  color: var(--tinta);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .subir-botones {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  gap: 14px;
 }
-.subir-botones .boton {
-  min-height: 54px;
-  padding-inline: 28px;
+.subir-texto .boton {
+  --canto: #0b2f76;
+  min-height: 60px;
+  padding-inline: 26px;
   font-size: 17px;
 }
-.boton.elegir {
-  background: var(--x-texto);
+.fallos {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  background: #fff;
+  color: var(--rojo);
+  overflow-wrap: anywhere;
 }
-.boton.elegir:hover:not(:disabled) {
-  background: #1149b8;
+/* Todas las medidas de la máquina van en em: basta con cambiar su letra. */
+.escena {
+  position: relative;
+  perspective: 1100px;
 }
-.subir .fallos {
+.escena > div {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.35s var(--sale);
+}
+.maquina {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 27em;
+  margin-left: -13.5em;
+  font-size: 16px;
+}
+.maquina-papel {
+  height: 12.4em;
+  overflow: hidden;
+}
+.maquina-papel i {
+  width: 16.5em;
+  height: 22em;
+  margin: 2em auto 0;
+  transform: rotate(-3deg);
+}
+.maquina-tapa {
+  position: relative;
+  height: 3em;
+  margin-top: -1.2em;
+  background: #30333c;
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%);
+}
+.maquina-tapa i {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 0.85em;
+  height: 0.9em;
+  border-radius: 1em;
+  background: #000;
+  transition: background 0.2s ease;
+}
+.maquina-frente {
   position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 9.4em;
+  padding: 0 2em 1.2em;
+  border-radius: 0 0 1.4em 1.4em;
+  background: var(--negro);
+  color: #fff;
+}
+.maquina-frente svg {
+  width: 11em;
+}
+.maquina-frente::after {
+  content: "";
+  position: absolute;
+  left: 3.4em;
+  right: 3.4em;
+  bottom: 1.1em;
+  height: 0.7em;
+  border-radius: 1em;
+  background: #30333c;
+}
+.piloto {
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 50%;
+  background: var(--x);
+}
+.maquina-salida {
+  position: relative;
+  z-index: 2;
+  width: 18.6em;
+  height: 22em;
+  margin: -1.45em auto 0;
+  overflow: hidden;
+}
+.maquina .ticket {
+  display: grid;
+  gap: 0.35em;
+  padding: 1.5em 1.4em 1.3em;
+  background: var(--hoja);
+  line-height: 1.35;
+}
+.maquina .ticket p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  max-width: none;
+  color: var(--grafito);
+  font-size: 0.95em;
+}
+.maquina .ticket strong {
+  margin-top: 0.2em;
+  padding-top: 0.5em;
+  border-top: 1px dashed var(--borde);
+  font: 700 1.6em/1.1 var(--titulares);
+  letter-spacing: -0.05em;
+}
+.maquina .sello {
+  position: absolute;
+  right: 0.7em;
+  bottom: 0.5em;
+  font-size: 0.9em;
+}
+.abierta .maquina-tapa i {
+  background: #fff;
+}
+
+/* ── Facturas por comprobar: papeles encima de la mesa */
+.pendientes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 30px 26px;
+  padding-block: 8px 14px;
+}
+.papel {
+  display: grid;
+  align-content: start;
+  height: 100%;
+  padding: 14px 16px 12px;
+  background: var(--hoja);
+  color: inherit;
+  text-decoration: none;
+  transform: rotate(-1.1deg);
+  transition: transform 0.22s var(--sale);
+}
+.pendientes li:nth-child(even) .papel,
+.papel.leyendo:nth-child(even) {
+  transform: rotate(0.9deg);
+}
+.papel-foto {
+  position: relative;
+  display: block;
+  height: 132px;
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: var(--papel);
+}
+.papel-foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.papel-foto i {
+  width: 62%;
+  height: 190px;
+  margin: 14px auto 0;
+}
+.papel b,
+.papel small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.papel b {
+  line-height: 1.3;
+}
+.papel small {
+  color: var(--grafito);
+  font-size: 15px;
+}
+.papel small.rojo {
+  color: var(--rojo);
+}
+.papel .importe {
+  margin-top: 8px;
+  font: 600 22px/1.2 var(--titulares);
+  letter-spacing: -0.045em;
   text-align: left;
 }
-.empezar {
-  display: grid;
-  place-items: center;
-  min-height: 180px;
-}
-.visor {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: calc(100dvh - 280px);
-  border-radius: 12px;
-  background: #000;
-  object-fit: contain;
+/* Mientras se lee, un haz de luz recorre la factura. */
+.papel.leyendo .papel-foto::after,
+.documento.leyendo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    #2e7bff00,
+    #2e7bff70 46%,
+    #fff 49% 51%,
+    #2e7bff70 54%,
+    #2e7bff00
+  );
+  pointer-events: none;
 }
 .dialogo:has(.visor) {
   width: min(760px, calc(100vw - 32px));
 }
 
 /* ── Listas */
-.lista li + li {
-  border-top: 1px solid var(--hilo);
+.lista {
+  border-top: 3px solid var(--tinta);
 }
-.lista li > a,
-.lista .leyendo {
+.lista li {
+  border-bottom: 1px solid #b9c2d3;
+}
+.lista li > a {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 68px;
-  padding: 11px 24px;
+  min-height: 70px;
+  padding: 11px 4px;
   color: inherit;
   text-decoration: none;
-}
-.lista li:first-child > a {
-  border-radius: 16px 16px 0 0;
-}
-.lista li:last-child > a {
-  border-radius: 0 0 16px 16px;
-}
-.lista li:only-child > a {
-  border-radius: 16px;
-}
-.lista li > a:hover {
-  background: #fafbfc;
 }
 .lista span:first-child {
   min-width: 0;
@@ -527,19 +787,6 @@ code {
   color: var(--grafito);
   font-size: 15px;
 }
-.lista small.rojo {
-  color: var(--rojo);
-}
-.fallos {
-  display: grid;
-  gap: 6px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: #fdeceb;
-  color: var(--rojo);
-  overflow-wrap: anywhere;
-}
-
 .importe {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -554,12 +801,6 @@ code {
 .rojo {
   color: var(--rojo);
 }
-svg.azul {
-  color: var(--x-texto);
-}
-.verde {
-  color: var(--verde);
-}
 
 /* ── El Excel en pantalla */
 .pestanas {
@@ -570,21 +811,19 @@ svg.azul {
   min-height: 46px;
   padding: 8px 20px;
   border: 0;
-  border-radius: 12px 12px 0 0;
   background: none;
   color: var(--grafito);
-  font-weight: 600;
+  font: 600 16px/1.3 var(--titulares);
+  letter-spacing: -0.03em;
 }
 .pestanas button[aria-selected="true"] {
-  background: var(--hoja);
-  color: var(--tinta);
-  box-shadow: inset 0 3px var(--x);
+  background: var(--tinta);
+  color: #fff;
 }
 .cuadricula {
   overflow-x: auto;
-  border-radius: 0 12px 12px 12px;
+  border-top: 3px solid var(--tinta);
   background: var(--hoja);
-  box-shadow: var(--sombra);
 }
 .libro table {
   width: 100%;
@@ -602,7 +841,6 @@ svg.azul {
   border-bottom: 0;
 }
 .libro thead th {
-  background: #fafbfc;
   color: var(--grafito);
   font-weight: 500;
 }
@@ -660,39 +898,92 @@ svg.azul {
 }
 
 /* ── Dónde está guardado, cierre */
-.pagina > .guardado {
-  gap: 8px;
-  padding: 24px 28px 14px;
+.guardado ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 28px 40px;
+  padding-top: 10px;
 }
 .guardado li {
   display: grid;
-  grid-template-columns: 26px 1fr auto;
+  grid-template-columns: 132px minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
   align-items: center;
-  gap: 16px;
-  padding: 12px 0;
-}
-.guardado li + li {
-  border-top: 1px solid var(--hilo);
+  gap: 12px 24px;
 }
 .guardado li > div {
-  min-width: 0;
+  align-self: end;
   overflow-wrap: anywhere;
+}
+.guardado li b {
+  font-size: 18px;
+  line-height: 1.3;
+}
+.guardado .boton {
+  justify-self: start;
+  align-self: start;
 }
 .guardado small {
   display: block;
   color: var(--grafito);
   font-size: 15px;
 }
+/* El Excel y la carpeta, dibujados para reconocerlos de un vistazo. */
+.objeto {
+  position: relative;
+  grid-row: 1 / 3;
+  width: 132px;
+  height: 116px;
+}
+.objeto > * {
+  position: absolute;
+}
+.excel i {
+  inset: 0 16px 0 14px;
+  border-top: 24px solid var(--verde);
+  background:
+    linear-gradient(var(--verde) 0 0) 88% 86% / 30% 9px no-repeat,
+    linear-gradient(90deg, #a9b9b0 1.5px, #0000 0) 0 0 / 34px 100%,
+    linear-gradient(#a9b9b0 1.5px, #0000 0) 0 0 / 100% 18px,
+    var(--hoja);
+  transform: rotate(-4deg);
+}
+.carpeta::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0 0;
+  background: #0c3484;
+  clip-path: polygon(0 0, 38% 0, 46% 13%, 100% 13%, 100% 100%, 0 100%);
+}
+.carpeta i {
+  left: 16px;
+  width: 76px;
+  height: 84px;
+  top: 8px;
+  background:
+    linear-gradient(#c3cad8 0 0) 14px 14px / 40px 4px no-repeat,
+    linear-gradient(#c3cad8 0 0) 14px 24px / 28px 4px no-repeat,
+    var(--hoja);
+  transform: rotate(-5deg);
+  transition: transform 0.25s var(--sale);
+}
+.carpeta i + i {
+  left: 42px;
+  top: 3px;
+  transform: rotate(6deg);
+}
+.carpeta b {
+  inset: 44px 0 0;
+  background: var(--x);
+  transform: skewX(-5deg);
+  transform-origin: 0 100%;
+  transition: transform 0.25s var(--sale);
+}
 .pagina > .cierre {
   gap: 12px;
   justify-items: start;
   padding-top: 24px;
-  border-top: 1px solid var(--hilo);
-}
-.cierre .suave,
-.empezar .suave {
-  background: var(--hoja);
-  box-shadow: var(--sombra);
+  border-top: 3px solid var(--tinta);
 }
 .otro-trimestre {
   width: auto;
@@ -834,8 +1125,7 @@ input[aria-invalid="true"] {
   position: sticky;
   top: 20px;
   overflow: hidden;
-  border-radius: 16px;
-  background: #2a2c33;
+  background: var(--negro);
 }
 .documento figcaption {
   display: flex;
@@ -980,7 +1270,6 @@ input[aria-invalid="true"] {
   display: flex;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 10px;
   background: var(--ambar-suave);
   color: var(--ambar);
   font-weight: 500;
@@ -1009,7 +1298,6 @@ input[aria-invalid="true"] {
   display: flex;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 10px;
   background: #e2f4e8;
   color: #0f5c2d;
   font-weight: 500;
@@ -1023,18 +1311,51 @@ input[aria-invalid="true"] {
   margin: 0 -28px;
   padding: 16px 28px 20px;
   border-top: 1px solid var(--hilo);
-  border-radius: 0 0 16px 16px;
   background: var(--hoja);
 }
 .barra-acciones .suave {
   padding-inline: 15px;
 }
 .espera {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 24px 0 50px;
+  display: grid;
+  gap: 22px;
+  padding-bottom: 34px;
   font-weight: 500;
+}
+.imprimiendo {
+  height: 250px;
+  background: repeating-linear-gradient(var(--hilo) 0 12px, #0000 12px 42px) 0
+    0 / 100% 100%;
+  mask: linear-gradient(
+    90deg,
+    #000 30%,
+    #0000 30% 38%,
+    #000 38% 82%,
+    #0000 82%
+  );
+}
+.revision {
+  position: relative;
+}
+.ficha .f-fecha {
+  position: relative;
+}
+.ficha .sello {
+  position: absolute;
+  top: -4px;
+  right: 0;
+}
+.sello.cae {
+  position: absolute;
+  z-index: 3;
+  top: 84px;
+  left: 50%;
+  padding: 12px 22px 14px;
+  border-width: 5px;
+  border-radius: 10px;
+  background: var(--hoja);
+  font-size: 34px;
+  translate: -50%;
 }
 .ficha small,
 .ficha .mirar dd {
@@ -1053,8 +1374,8 @@ input[aria-invalid="true"] {
   font-size: 19px;
 }
 .ficha .f-total dd {
-  font: 600 26px/1.2 var(--titulares);
-  letter-spacing: -0.03em;
+  font: 700 30px/1.2 var(--titulares);
+  letter-spacing: -0.05em;
 }
 .destino {
   display: flex;
@@ -1063,7 +1384,6 @@ input[aria-invalid="true"] {
   justify-content: space-between;
   gap: 0 16px;
   padding: 6px 14px;
-  border-radius: 12px;
   background: var(--papel);
 }
 .icono-boton.peligro {
@@ -1077,7 +1397,7 @@ input[aria-invalid="true"] {
   padding: 7px 0;
 }
 .ficha div + div {
-  border-top: 1px solid var(--hilo);
+  border-top: 1px dashed #a5afc1;
 }
 .ficha dt {
   color: var(--grafito);
@@ -1093,12 +1413,11 @@ input[aria-invalid="true"] {
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-top: 12px solid var(--x);
   color: var(--tinta);
-  box-shadow: 0 30px 80px rgb(0 0 0 / 35%);
 }
 .dialogo::backdrop {
-  background: rgb(0 0 0 / 55%);
+  background: rgb(0 0 0 / 72%);
 }
 .dialogo-dentro {
   display: grid;
@@ -1124,23 +1443,44 @@ input[aria-invalid="true"] {
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 34px;
   min-height: 100dvh;
-  padding: 32px 16px;
+  padding: 32px 16px 44px;
+  background: var(--x);
+}
+.portada > .impresora {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  width: min(540px, 100%);
+  padding: 34px 20px 40px;
+  border-radius: 24px;
   background: var(--negro);
 }
+.impresora::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 14px;
+  height: 10px;
+  border-radius: 9px;
+  background: #30333c;
+}
 .logo-grande {
-  width: 150px;
+  width: 190px;
   color: #fff;
 }
 .portada .hoja {
   display: grid;
   gap: 16px;
-  width: min(460px, 100%);
-  padding: 30px 32px 32px;
+  z-index: 1;
+  width: min(460px, calc(100% - 52px));
+  margin-top: -19px;
+  padding: 34px 32px 28px;
 }
 .portada h1 {
-  font-size: 23px;
+  font-size: 27px;
 }
 .probar {
   display: grid;
@@ -1168,6 +1508,11 @@ input[aria-invalid="true"] {
 }
 
 /* ── Móvil */
+@media (max-width: 1080px) {
+  .maquina {
+    font-size: 12.5px;
+  }
+}
 @media (max-width: 900px) {
   /* Los datos y el botón de guardar, a la vez; la factura, justo debajo. */
   .mesa:has(.ficha) .documento {
@@ -1192,6 +1537,14 @@ input[aria-invalid="true"] {
 /* Los navegadores de móvil no enseñan PDF dentro de la página: queda el botón «Abrir». */
 @media (pointer: coarse) and (max-width: 900px) {
   .documento iframe {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .ficha .sello {
+    display: none;
+  }
+  .marca span {
     display: none;
   }
 }
@@ -1226,49 +1579,27 @@ input[aria-invalid="true"] {
     font-size: 15px;
   }
   .franja {
-    padding: 14px 0 84px;
-  }
-  .pagina.sube {
-    margin-top: -84px;
+    padding: 22px 0 34px;
   }
   .pagina {
-    gap: 24px;
-    padding-block: 22px 60px;
+    gap: 30px;
+    padding-block: 26px 60px;
   }
-  /* La cuenta pasa a leerse en vertical, como una resta hecha a mano. */
   .cuenta-iva {
-    grid-template-columns: 1fr;
+    gap: 12px;
     margin-top: 20px;
   }
-  .cuenta-iva > div {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 7px 0 7px 26px;
+  .tira {
+    height: 66px;
+    font-size: 14px;
   }
-  .cuenta-iva dt {
-    margin: 0;
+  .tira span {
+    padding: 8px 12px;
   }
-  .cuenta-iva dd {
-    font-size: 19px;
-  }
-  .cuenta-iva .menos::before {
-    left: 0;
-    top: 19px;
-    width: 14px;
-    height: 4px;
-  }
-  .cuenta-iva .igual {
-    margin-top: 6px;
-    padding: 13px 0 0;
-    border-top: 3px solid var(--x);
-  }
-  .cuenta-iva .igual::before {
-    content: none;
-  }
-  .cuenta-iva .igual dd {
-    font-size: 23px;
+  .tira span:first-child:not(:last-child),
+  .tira span:last-child:not(:first-child) {
+    padding-inline: 12px 14px;
+    mask-size: 100% 13.2px;
   }
   .plazo {
     margin-top: 12px;
@@ -1284,9 +1615,6 @@ input[aria-invalid="true"] {
     font-size: 15px;
     white-space: nowrap;
   }
-  .cuadricula {
-    border-radius: 0 0 12px 12px;
-  }
   .libro th,
   .libro td {
     padding: 12px 16px;
@@ -1301,59 +1629,61 @@ input[aria-invalid="true"] {
   .solo-corto {
     display: inline;
   }
-  .portico {
-    padding: 20px 0 112px;
-  }
-  .portico p {
-    font-size: 16px;
-  }
-  .portico + .pagina.sube {
-    margin-top: -92px;
-  }
-  .pagina > .subir {
-    gap: 14px;
+  .subir-dentro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
     min-height: 0;
-    padding: 18px;
   }
-  .subir::after {
-    content: none;
+  .subir-texto {
+    gap: 16px;
+    padding-block: 24px 18px;
+  }
+  .subir-texto p {
+    font-size: 17px;
   }
   .subir-botones {
     display: grid;
     grid-template-columns: 1fr;
+    gap: 16px;
     justify-self: stretch;
   }
-  .subir-botones .boton {
-    min-height: 62px;
-    font-size: 18px;
-  }
-  .subir-botones .azul {
-    min-height: 116px;
-    border-radius: 16px;
+  .subir-texto .boton.solo-movil {
+    min-height: 92px;
+    border-radius: 14px;
     font-size: 21px;
   }
-  .boton.elegir {
-    background: var(--papel);
+  .subir-texto .boton.elegir {
+    background: #fff;
     color: var(--tinta);
   }
-  .boton.elegir:hover:not(:disabled) {
-    background: var(--hilo);
+  .escena {
+    height: 368px;
   }
-  .pagina > .guardado {
-    padding: 18px 16px 8px;
+  .maquina {
+    font-size: 10.5px;
+  }
+  .pendientes {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 16px;
+  }
+  .papel {
+    padding: 10px 12px 8px;
+  }
+  .papel-foto {
+    height: 96px;
+  }
+  .papel .importe {
+    font-size: 18px;
   }
   .guardado li {
-    gap: 12px;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 10px 18px;
   }
-  .guardado .boton {
-    padding: 10px 14px;
-  }
-  .guardado .boton span {
-    display: none;
-  }
-  .lista li > a,
-  .lista .leyendo {
-    padding-inline: 16px;
+  .objeto {
+    width: 132px;
+    margin-right: -40px;
+    transform: scale(0.7);
+    transform-origin: 0 50%;
   }
   .cinta {
     flex-wrap: wrap;
@@ -1401,15 +1731,64 @@ input[aria-invalid="true"] {
   }
   .estrecha .hoja,
   .portada .hoja {
-    padding: 22px 18px 24px;
+    padding: 30px 18px 24px;
   }
   .ficha div {
     grid-template-columns: 110px 1fr;
+  }
+  .ficha .sello {
+    top: 6px;
+    padding: 4px 7px 5px;
+    border-width: 2px;
+    font-size: 11px;
   }
 }
 
 /* ── Movimiento: solo cuando enseña qué ha cambiado */
 @media (prefers-reduced-motion: no-preference) {
+  .boton {
+    transition:
+      transform 0.12s var(--sale),
+      box-shadow 0.12s var(--sale);
+  }
+  /* Entra la factura y, después, sale el ticket. */
+  .maquina.quieta .maquina-papel i {
+    animation: cae 0.6s var(--sale) both;
+  }
+  .maquina .ticket {
+    animation: imprime 0.9s 0.3s steps(9) both;
+  }
+  .abierta .maquina-papel i {
+    animation: asoma 0.7s var(--mueve) infinite alternate;
+  }
+  .traga .maquina-papel i {
+    animation: traga 1.1s var(--mueve) infinite;
+  }
+  .traga .piloto {
+    animation: parpadea 0.5s steps(2, jump-none) infinite;
+  }
+  .papel.leyendo .papel-foto::after,
+  .documento.leyendo::after {
+    animation: recorre 1.5s var(--mueve) infinite alternate;
+  }
+  .imprimiendo {
+    animation: renglones 1.8s steps(6) infinite;
+  }
+  .mesa .ficha {
+    animation: renglones 0.55s steps(8) both;
+  }
+  .sello.cae {
+    animation: golpe 0.2s var(--sale) both;
+  }
+  .sellada .ficha {
+    animation: tiembla 0.22s 0.12s var(--sale);
+  }
+  .tira span:last-child:not(:first-child) {
+    animation: arranca 0.7s 0.25s var(--sale) backwards;
+  }
+  .impresora + .hoja {
+    animation: asciende 0.6s var(--sale) both;
+  }
   .gira {
     animation: gira 0.9s linear infinite;
   }
@@ -1440,5 +1819,90 @@ input[aria-invalid="true"] {
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .pendientes li:nth-child(n) a.papel:hover {
+    transform: translateY(-8px);
+  }
+  .guardado li:hover .carpeta i {
+    transform: translateY(-12px) rotate(-9deg);
+  }
+  .guardado li:hover .carpeta i + i {
+    transform: translateY(-16px) rotate(10deg);
+  }
+  .guardado li:hover .carpeta b {
+    transform: skewX(-12deg) scaleY(0.92);
+  }
+}
+@keyframes cae {
+  from {
+    transform: translateY(-105%) rotate(4deg);
+  }
+}
+@keyframes imprime {
+  from {
+    transform: translateY(-104%);
+  }
+}
+@keyframes asoma {
+  from {
+    transform: translateY(-9%) rotate(-3deg);
+  }
+  to {
+    transform: translateY(-3%) rotate(-1deg);
+  }
+}
+@keyframes traga {
+  0% {
+    transform: translateY(-105%) rotate(2deg);
+  }
+  45% {
+    transform: rotate(-1deg);
+  }
+  100% {
+    transform: translateY(66%) rotate(0deg);
+  }
+}
+@keyframes parpadea {
+  to {
+    background: #fff;
+  }
+}
+@keyframes recorre {
+  from {
+    transform: translateY(-48%);
+  }
+  to {
+    transform: translateY(48%);
+  }
+}
+@keyframes renglones {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes golpe {
+  from {
+    opacity: 0;
+    transform: rotate(-16deg) scale(1.9);
+  }
+}
+@keyframes tiembla {
+  40% {
+    transform: translateY(4px) rotate(-0.4deg);
+  }
+}
+@keyframes arranca {
+  from {
+    transform: none;
+  }
+}
+@keyframes asciende {
+  from {
+    transform: translateY(-60px);
   }
 }
