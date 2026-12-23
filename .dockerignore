@@ -1,0 +1,16 @@
+node_modules
+.next
+.next-e2e
+data
+data-e2e
+*.db*
+test-results
+playwright-report
+.git
+.env*
+*.log
+e2e
+tests
+docs
+.github
+.claude

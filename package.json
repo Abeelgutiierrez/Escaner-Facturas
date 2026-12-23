@@ -1,0 +1,45 @@
+{
+  "name": "anax-facturas",
+  "version": "1.0.0",
+  "description": "ANAX Facturas: escanea facturas y rellena solo el Excel de IVA de cada trimestre.",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write src tests e2e scripts *.ts *.mts *.mjs *.json *.md docs",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "restore": "node scripts/restaurar.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "better-sqlite3": "13.2.0",
+    "fflate": "0.8.4",
+    "lucide-react": "1.94.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

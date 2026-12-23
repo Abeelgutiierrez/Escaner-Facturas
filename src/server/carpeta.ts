@@ -1,0 +1,137 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { Factura } from "@/domain/factura";
+import type { Trimestre } from "@/domain/trimestre";
+import {
+  carpetaDatos,
+  db,
+  negocio,
+  rutaDocumento,
+  rutaTrimestre,
+} from "./db";
+import { ErrorUsuario } from "./errores";
+import { crearExcel } from "./excel";
+import { facturasDe } from "./facturas";
+import { limpiarNombre, trimestre, trimestreAbierto } from "./trimestres";
+import type { EntradaZip } from "./zip";
+
+/** Nombre válido en Windows, macOS y Linux. */
+export const nombreSeguro = (s: string, max = 80) =>
+  s
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max)
+    .replace(/[. ]+$/, "")
+    .replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, "$1_") || "sin nombre";
+
+export const nombreExcel = (t: Trimestre) => `IVA ${nombreSeguro(t.nombre)}.xlsx`;
+
+/** Dónde queda cada factura dentro de la carpeta: «Facturas emitidas/2026-01-12 F-001 Cliente.pdf». */
+export function rutasEnCarpeta(facturas: Factura[]) {
+  const rutas = new Map<string, string>();
+  const usadas = new Set<string>();
+  for (const f of facturas) {
+    if (!f.archivo || f.estado !== "importada") continue;
+    const sub =
+      f.datos.tipo === "emitida" ? "Facturas emitidas" : "Facturas recibidas";
+    const base = nombreSeguro(
+      `${f.datos.fecha} ${f.datos.numero} ${f.datos.nombre}`,
+      100,
+    );
+    const ext = path.extname(f.archivo);
+    let ruta = `${sub}/${base}${ext}`;
+    for (let n = 2; usadas.has(ruta.toLowerCase()); n++)
+      ruta = `${sub}/${base} (${n})${ext}`;
+    usadas.add(ruta.toLowerCase());
+    rutas.set(f.id, ruta);
+  }
+  return rutas;
+}
+
+/**
+ * Finaliza el trimestre: crea la carpeta con el Excel y las facturas y lo deja
+ * bloqueado. La carpeta se prepara aparte y solo se da por buena si está completa.
+ */
+export function finalizarTrimestre(id: number, nombre: string): Trimestre {
+  const t = trimestreAbierto(id);
+  const facturas = facturasDe(id);
+  const pendientes = facturas.filter((f) => f.estado !== "importada").length;
+  if (pendientes)
+    throw new ErrorUsuario(
+      pendientes === 1
+        ? "Queda 1 factura sin revisar. Impórtala o descártala antes de finalizar."
+        : `Quedan ${pendientes} facturas sin revisar. Impórtalas o descártalas antes de finalizar.`,
+      409,
+    );
+  if (!facturas.length)
+    throw new ErrorUsuario("Este trimestre no tiene ninguna factura.", 409);
+  t.nombre = limpiarNombre(nombre) || t.nombre;
+
+  const raiz = path.join(carpetaDatos(), "trimestres");
+  fs.mkdirSync(raiz, { recursive: true });
+  let carpeta = nombreSeguro(t.nombre);
+  if (fs.existsSync(rutaTrimestre(carpeta)))
+    carpeta = `${carpeta} (${t.numero}T ${t.anio})`;
+  const temporal = path.join(raiz, `.preparando-${id}`);
+  fs.rmSync(temporal, { recursive: true, force: true });
+  try {
+    for (const sub of ["Facturas emitidas", "Facturas recibidas"])
+      fs.mkdirSync(path.join(temporal, sub), { recursive: true });
+    const rutas = rutasEnCarpeta(facturas);
+    for (const f of facturas) {
+      const ruta = rutas.get(f.id);
+      if (ruta)
+        fs.copyFileSync(rutaDocumento(f.archivo!), path.join(temporal, ruta));
+    }
+    fs.writeFileSync(
+      path.join(temporal, nombreExcel(t)),
+      crearExcel(t, negocio()!, facturas, rutas),
+    );
+    // Solo puede existir si un cierre anterior se cortó: se rehace.
+    fs.rmSync(rutaTrimestre(carpeta), { recursive: true, force: true });
+    fs.renameSync(temporal, rutaTrimestre(carpeta));
+  } catch (e) {
+    fs.rmSync(temporal, { recursive: true, force: true });
+    throw e;
+  }
+  db()
+    .prepare(
+      "UPDATE trimestres SET estado = 'cerrado', nombre = ?, cerrado = ?, carpeta = ? WHERE id = ?",
+    )
+    .run(t.nombre, new Date().toISOString(), carpeta, id);
+  return trimestre(id);
+}
+
+/** Vuelve a abrir el trimestre. La carpeta se borra: se creará de nuevo al finalizarlo. */
+export function reabrirTrimestre(id: number): Trimestre {
+  const t = trimestre(id);
+  if (t.estado !== "cerrado")
+    throw new ErrorUsuario("Este trimestre ya está abierto.", 409);
+  db()
+    .prepare(
+      "UPDATE trimestres SET estado = 'abierto', cerrado = NULL, carpeta = NULL WHERE id = ?",
+    )
+    .run(id);
+  if (t.carpeta)
+    fs.rmSync(rutaTrimestre(t.carpeta), { recursive: true, force: true });
+  return trimestre(id);
+}
+
+/** Archivos de la carpeta de un trimestre finalizado, con su ruta relativa. */
+export function contenidoCarpeta(t: Trimestre): EntradaZip[] {
+  if (!t.carpeta) return [];
+  const raiz = rutaTrimestre(t.carpeta);
+  if (!fs.existsSync(raiz)) return [];
+  return fs
+    .readdirSync(raiz, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => {
+      const ruta = path.join(e.parentPath, e.name);
+      return {
+        nombre: path.relative(raiz, ruta).split(path.sep).join("/"),
+        ruta,
+      };
+    })
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+}
