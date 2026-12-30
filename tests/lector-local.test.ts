@@ -32,7 +32,13 @@ describe("lectura gratuita", () => {
   // Cada factura de ejemplo se lee de verdad, sin IA, y se compara con lo que pone.
   test.concurrent.each(EJEMPLOS)("$archivo", { timeout: 60_000 }, async (e) => {
     const contenido = fs.readFileSync(path.join("ejemplos", e.archivo));
-    const r = await leerLocal(contenido, tipoReal(contenido)!, YO);
+    const { texto, otra_moneda, ...r } = await leerLocal(
+      contenido,
+      tipoReal(contenido)!,
+      YO,
+    );
+    expect(texto).toBeTruthy();
+    expect(otra_moneda).toBe(false);
     const d = e.datos;
     // En una foto se puede escapar una tilde o una cedilla.
     const foto = e.archivo.endsWith(".jpg");

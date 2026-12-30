@@ -1,8 +1,26 @@
 import type { Factura } from "@/domain/factura";
 import { totalCalculado } from "@/domain/factura";
-import { filas, totales, type Fila } from "@/domain/libro";
-import { limites, fechaCorta, type Trimestre } from "@/domain/trimestre";
-import type { Negocio } from "./db";
+import { CATEGORIAS } from "@/domain/gastos";
+import {
+  deducibleDe,
+  filas,
+  TIPO_INVERSION,
+  totales,
+  type Fila,
+} from "@/domain/libro";
+import {
+  categoriaDe,
+  type Modelos,
+  type NumeroModelo,
+  type Saldos,
+} from "@/domain/modelos";
+import {
+  codigo,
+  limites,
+  fechaCorta,
+  type Trimestre,
+} from "@/domain/trimestre";
+import type { Contacto } from "./db";
 import { columna, crearXlsx, serie, type Celda, type Hoja } from "./xlsx";
 
 export const MIME_XLSX =
@@ -26,13 +44,14 @@ type Columna = {
 function libro(
   tipo: "emitida" | "recibida",
   facturas: Factura[],
-  negocio: Negocio,
+  negocio: Contacto,
   trimestre: Trimestre,
   enlaces?: Map<string, string>,
 ) {
   const datos = filas(facturas, tipo);
   const recibida = tipo === "recibida";
   const nombre = recibida ? "IVA soportado" : "IVA repercutido";
+  const hayInversion = datos.some((f) => f.inversion);
   const hayRecargo = datos.some((f) => f.factura.datos.recargo);
   const importe = (
     titulo: string,
@@ -81,7 +100,7 @@ function libro(
             titulo: "% deducible",
             ancho: 13,
             num: true,
-            celda: (f: Fila) => pct(f.factura.datos.deducible * 100),
+            celda: (f: Fila) => pct(deducibleDe(f.factura.datos) * 100),
           },
           {
             ...importe("IVA deducible", 15, (f) => f.deducible),
@@ -90,6 +109,33 @@ function libro(
               v: eur(f.deducible),
               s: "euros",
             }),
+          },
+        ]
+      : []),
+    ...(hayInversion
+      ? [
+          {
+            // El IVA español de los proveedores de otros países: se declara y se deduce a la vez.
+            ...importe("IVA inversión", 15, (f) => f.inversion),
+            celda: (f: Fila, n: number): Celda =>
+              f.inversion
+                ? {
+                    f: `ROUND(${letras["Base imponible"]}${n}*${TIPO_INVERSION / 10000},2)`,
+                    v: eur(f.inversion),
+                    s: "euros",
+                  }
+                : { s: "euros" },
+          },
+          {
+            ...importe("Inversión deducible", 19, (f) => f.inversionDeducible),
+            celda: (f: Fila, n: number): Celda =>
+              f.inversion
+                ? {
+                    f: `ROUND(${letras["IVA inversión"]}${n}*${letras["% deducible"]}${n},2)`,
+                    v: eur(f.inversionDeducible),
+                    s: "euros",
+                  }
+                : { s: "euros" },
           },
         ]
       : []),
@@ -103,6 +149,18 @@ function libro(
       (f) => f.factura.datos.total ?? totalCalculado(f.factura.datos),
       true,
     ),
+    ...(recibida
+      ? [
+          {
+            titulo: "Clase de gasto",
+            ancho: 32,
+            celda: (f: Fila): Celda => ({
+              v: CATEGORIAS[categoriaDe(f.factura.datos)],
+              s: "texto",
+            }),
+          },
+        ]
+      : []),
     ...(enlaces
       ? [
           {
@@ -168,7 +226,7 @@ function libro(
  */
 export function crearExcel(
   trimestre: Trimestre,
-  negocio: Negocio,
+  negocio: Contacto,
   facturas: Factura[],
   enlaces?: Map<string, string>,
 ) {
@@ -191,14 +249,21 @@ export function crearExcel(
       {
         f:
           rep.total("Importe IVA") +
-          (t.recargo ? `+${rep.total("Recargo equiv.")}` : ""),
+          (t.recargo ? `+${rep.total("Recargo equiv.")}` : "") +
+          (t.inversion ? `+${sop.total("IVA inversión")}` : ""),
         v: eur(t.repercutido),
         s: "euros",
       },
     ],
     [
       { v: "IVA soportado deducible (facturas recibidas)", s: "texto" },
-      { f: sop.total("IVA deducible"), v: eur(t.soportado), s: "euros" },
+      {
+        f:
+          sop.total("IVA deducible") +
+          (t.inversion ? `+${sop.total("Inversión deducible")}` : ""),
+        v: eur(t.soportado),
+        s: "euros",
+      },
     ],
     [
       { v: "Diferencia: repercutido − soportado", s: "resultado" },
@@ -239,6 +304,18 @@ export function crearExcel(
       { s: "euros" },
       { s: "euros" },
     ]);
+  if (t.inversion)
+    filasResumen.push([
+      { v: "Proveedores de otros países (inversión)", s: "texto" },
+      { s: "euros" },
+      { f: sop.total("IVA inversión"), v: eur(t.inversion), s: "euros" },
+      { s: "euros" },
+      {
+        f: sop.total("Inversión deducible"),
+        v: eur(t.inversionDeducible),
+        s: "euros",
+      },
+    ]);
   const fin = filasResumen.length;
   if (fin >= inicio)
     filasResumen.push([
@@ -273,5 +350,161 @@ export function crearExcel(
     },
     rep.hoja,
     sop.hoja,
+  ]);
+}
+
+/**
+ * Excel del año para los impuestos: sumas y saldos con sus fórmulas y una hoja
+ * por modelo, con una columna por trimestre.
+ */
+export function crearExcelAnual(
+  anio: number,
+  negocio: Contacto,
+  s: Saldos,
+  modelos: { trimestre: Trimestre; modelos: Modelos }[],
+) {
+  const encabezado = (titulo: string): Celda[][] => [
+    [{ v: titulo, s: "titulo" }],
+    [{ v: `${negocio.nombre}, NIF ${negocio.nif}. Año ${anio}`, s: "nota" }],
+    [],
+  ];
+  const f: Celda[][] = encabezado("Sumas y saldos");
+  const cabecera = (texto: string) =>
+    f.push([
+      { v: texto, s: "cabecera" },
+      ...["1T", "2T", "3T", "4T", "Acumulado"].map((v): Celda => ({
+        v,
+        s: "cabeceraNum",
+      })),
+    ]);
+  const L = ["B", "C", "D", "E", "F"];
+  const grupo = (
+    titulo: string,
+    filas: Saldos["ingresos"],
+    total: Saldos["totalIngresos"],
+  ) => {
+    cabecera(titulo);
+    const desde = f.length + 1;
+    for (const x of filas.length
+      ? filas
+      : [{ texto: "Nada todavía", trimestres: [0, 0, 0, 0], total: 0 }]) {
+      const n = f.length + 1;
+      f.push([
+        { v: x.texto, s: "texto" },
+        ...x.trimestres.map((v): Celda => ({ v: eur(v), s: "euros" })),
+        { f: `SUM(B${n}:E${n})`, v: eur(x.total), s: "euros" },
+      ]);
+    }
+    const hasta = f.length;
+    f.push([
+      { v: total.texto, s: "total" },
+      ...[...total.trimestres, total.total].map((v, i): Celda => ({
+        f: `SUM(${L[i]}${desde}:${L[i]}${hasta})`,
+        v: eur(v),
+        s: "totalEuros",
+      })),
+    ]);
+    f.push([]);
+    return hasta + 1;
+  };
+  const i = grupo("Ingresos, sin IVA", s.ingresos, s.totalIngresos);
+  const g = grupo("Gastos que cuentan en el IRPF", s.gastos, s.totalGastos);
+  f.push(
+    [
+      { v: "Diferencia: ingresos − gastos", s: "resultado" },
+      ...[...s.diferencia.trimestres, s.diferencia.total].map(
+        (v, k): Celda => ({
+          f: `${L[k]}${i}-${L[k]}${g}`,
+          v: eur(v),
+          s: "resultadoEuros",
+        }),
+      ),
+    ],
+    [],
+    [
+      { v: s.noCuenta.texto, s: "texto" },
+      ...[...s.noCuenta.trimestres, s.noCuenta.total].map((v): Celda => ({
+        v: eur(v),
+        s: "euros",
+      })),
+    ],
+    [],
+    [
+      {
+        v: "Los gastos incluyen el IVA que no se puede deducir. Preparado con ANAX Facturas: compruébalo antes de presentar nada.",
+        s: "nota",
+      },
+    ],
+  );
+
+  const orden = modelos.toSorted(
+    (a, b) => a.trimestre.numero - b.trimestre.numero,
+  );
+  const hoja = (numero: NumeroModelo): Hoja => {
+    const filas: Celda[][] = [
+      ...encabezado(`Modelo ${numero}: ${orden[0].modelos[numero].nombre}`),
+      [
+        { v: "Casilla", s: "cabecera" },
+        { v: "Qué es", s: "cabecera" },
+        ...orden.map((m): Celda => ({
+          v: codigo(m.trimestre),
+          s: "cabeceraNum",
+        })),
+      ],
+    ];
+    const ejemplo = orden[0].modelos[numero];
+    ejemplo.bloques.forEach((b, bi) =>
+      b.filas.forEach((x, fi) =>
+        x.casillas.forEach((c, ci) => {
+          if (c.unidad === "tipo") return;
+          const euros = !c.unidad;
+          filas.push([
+            { v: c.n, s: x.suma ? "total" : "texto" },
+            {
+              v: `${b.titulo}: ${x.texto.toLowerCase()}${
+                x.casillas.length > 1 ? (ci ? ", IVA" : ", base") : ""
+              }`,
+              s: x.suma ? "total" : "texto",
+            },
+            ...orden.map((m): Celda => {
+              const v =
+                m.modelos[numero].bloques[bi]?.filas[fi]?.casillas[ci]?.valor ??
+                0;
+              return {
+                v: euros ? eur(v) : v,
+                s: x.suma ? "totalEuros" : euros ? "euros" : "texto",
+              };
+            }),
+          ]);
+        }),
+      ),
+    );
+    filas.push(
+      [],
+      [
+        { v: "", s: "nota" },
+        { v: "¿Se presenta?", s: "nota" },
+        ...orden.map((m): Celda => ({
+          v: m.modelos[numero].toca ? "Sí" : "No",
+          s: "nota",
+        })),
+      ],
+    );
+    return {
+      nombre: `Modelo ${numero}`,
+      anchos: [10, 62, ...orden.map(() => 16)],
+      filas,
+      fijas: 4,
+      apaisada: true,
+    };
+  };
+  return crearXlsx([
+    {
+      nombre: "Sumas y saldos",
+      anchos: [46, 16, 16, 16, 16, 18],
+      filas: f,
+      apaisada: true,
+    },
+    ...(orden.length ? (["303", "130", "111", "115"] as const).map(hoja) : []),
   ]);
 }

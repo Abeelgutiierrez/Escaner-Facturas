@@ -10,12 +10,14 @@ export function FormularioNegocio({
   negocio,
   inicial,
 }: {
-  negocio: { nombre: string; nif: string };
+  negocio: { nombre: string; nif: string; domicilio?: string; pago?: string };
   inicial?: Periodo;
 }) {
   const router = useRouter();
   const [nombre, setNombre] = useState(negocio.nombre);
   const [nif, setNif] = useState(negocio.nif);
+  const [domicilio, setDomicilio] = useState(negocio.domicilio ?? "");
+  const [pago, setPago] = useState(negocio.pago ?? "");
   const [periodo, setPeriodo] = useState(inicial);
   const [otro, setOtro] = useState(false);
   const [error, setError] = useState("");
@@ -29,7 +31,12 @@ export function FormularioNegocio({
         setError("");
         setGuardado(false);
         try {
-          await api("PUT", "negocio", { nombre, nif, periodo });
+          await api("PUT", "negocio", {
+            nombre,
+            nif,
+            periodo,
+            ...(inicial ? {} : { domicilio, pago }),
+          });
           if (inicial) router.push("/");
           else setGuardado(true);
           router.refresh();
@@ -63,6 +70,31 @@ export function FormularioNegocio({
           Con él sabemos si una factura la has emitido tú o la has recibido.
         </small>
       </label>
+      {!inicial && (
+        <>
+          <label className="campo">
+            Domicilio fiscal
+            <input
+              value={domicilio}
+              onChange={(e) => setDomicilio(e.target.value)}
+              maxLength={250}
+              autoComplete="street-address"
+              placeholder="Calle, número, código postal y ciudad"
+            />
+            <small>Obligatorio para hacer facturas.</small>
+          </label>
+          <label className="campo">
+            Cómo te pagan
+            <input
+              value={pago}
+              onChange={(e) => setPago(e.target.value)}
+              maxLength={200}
+              placeholder="Transferencia a tu número de cuenta"
+            />
+            <small>Sale al pie de tus facturas. Puedes dejarlo vacío.</small>
+          </label>
+        </>
+      )}
       {periodo &&
         (otro ? (
           <CampoPeriodo periodo={periodo} alCambiar={setPeriodo} />

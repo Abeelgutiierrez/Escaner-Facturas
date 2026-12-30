@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  CAMPOS_NUEVOS,
   comprobar,
   datosVacios,
   totalCalculado,
@@ -10,10 +11,23 @@ import {
   type Factura,
   type Lectura,
 } from "@/domain/factura";
-import { fechaCorta } from "@/domain/trimestre";
+import type { Emision } from "@/domain/emision";
+import { clasificar } from "@/domain/gastos";
+import {
+  caducada,
+  destinoDe,
+  fechaCorta,
+  type Trimestre,
+} from "@/domain/trimestre";
 import { carpetaDatos, db, negocio, rutaDocumento, type Contacto } from "./db";
 import { ErrorUsuario } from "./errores";
-import { trimestre, trimestreAbierto } from "./trimestres";
+import { perfil } from "./fiscal";
+import {
+  listarTrimestres,
+  trimestre,
+  trimestreAbierto,
+  trimestreDelPeriodo,
+} from "./trimestres";
 
 type Registro = {
   id: string;
@@ -27,12 +41,13 @@ type Registro = {
   mime: string | null;
   creada: string;
   importada: string | null;
+  emision: string | null;
 };
 const deRegistro = (r: Registro): Factura => ({
   id: r.id,
   trimestreId: r.trimestre_id,
   estado: r.estado,
-  datos: JSON.parse(r.datos) as Datos,
+  datos: { ...CAMPOS_NUEVOS, ...(JSON.parse(r.datos) as Datos) },
   lectura: r.lectura ? (JSON.parse(r.lectura) as Lectura) : null,
   error: r.error,
   archivo: r.archivo,
@@ -40,7 +55,17 @@ const deRegistro = (r: Registro): Factura => ({
   mime: r.mime,
   creada: r.creada,
   importada: r.importada,
+  emision: r.emision ? (JSON.parse(r.emision) as Emision) : null,
 });
+
+/** Una factura hecha aquí no se corrige ni se borra: se rectifica con otra. */
+function noEmitida(f: Factura) {
+  if (f.emision)
+    throw new ErrorUsuario(
+      "Esta factura la has hecho aquí y ya está emitida: no se cambia ni se borra. Si tiene un error, haz una rectificativa.",
+      409,
+    );
+}
 
 export const facturasDe = (trimestreId: number) =>
   (
@@ -63,7 +88,7 @@ export function factura(id: string): Factura {
 }
 
 /** Mismo tipo, mismo NIF (o nombre, si no hay) y mismo número: es la misma factura. */
-function clave(d: Datos) {
+export function clave(d: Datos) {
   const numero = d.numero.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const quien = d.nif || d.nombre.toUpperCase().replace(/\s+/g, " ").trim();
   if (!numero || !quien) return null;
@@ -238,19 +263,50 @@ export type Guardar = {
 };
 
 /**
+ * Trimestre en el que se guarda: las emitidas, en el de su fecha; las recibidas,
+ * en el elegido, salvo que sean posteriores. Si no existe, se crea.
+ */
+function destino(datos: Datos, elegido: number): Trimestre {
+  const d = destinoDe(datos, trimestre(elegido), listarTrimestres());
+  if (d.bloqueo) throw new ErrorUsuario(d.bloqueo, 409);
+  return d.trimestre ?? trimestreDelPeriodo(d.periodo);
+}
+
+/**
  * Importa al Excel una factura revisada. Con `id` nulo crea una factura a mano;
  * si ya estaba importada, guarda la corrección.
  */
 export function importarFactura(id: string | null, g: Guardar): Factura {
-  const destino = trimestreAbierto(g.trimestreId);
   const actual = id ? factura(id) : null;
-  if (actual) trimestreAbierto(actual.trimestreId);
+  if (actual) {
+    noEmitida(actual);
+    trimestreAbierto(actual.trimestreId);
+  }
+  // Se comprueba antes con el trimestre elegido, para no crear uno por una fecha mal escrita.
+  const previa = comprobar(g.datos, {
+    periodo: destinoDe(g.datos, trimestre(g.trimestreId), listarTrimestres())
+      .periodo,
+    nifNegocio: negocio()?.nif || "",
+  });
+  if (previa.errores.length)
+    throw new ErrorUsuario(previa.errores[0].texto, 422);
+  const t = destino(g.datos, g.trimestreId);
+  const recibida = g.datos.tipo === "recibida";
   const datos: Datos = {
     ...g.datos,
-    deducible: g.datos.tipo === "recibida" ? g.datos.deducible : 100,
+    deducible: !recibida
+      ? 100
+      : perfil().exenta || caducada(g.datos.fecha, t)
+        ? 0
+        : g.datos.deducible,
+    renta: recibida ? g.datos.renta : 100,
+    dudoso: recibida && g.datos.dudoso,
+    categoria: recibida
+      ? (g.datos.categoria ?? clasificar(g.datos.nombre))
+      : null,
   };
   const { errores } = comprobar(datos, {
-    periodo: destino,
+    periodo: t,
     nifNegocio: negocio()?.nif || "",
   });
   if (errores.length) throw new ErrorUsuario(errores[0].texto, 422);
@@ -267,7 +323,7 @@ export function importarFactura(id: string | null, g: Guardar): Factura {
         `UPDATE facturas SET estado = 'importada', trimestre_id = ?, datos = ?, clave = ?, error = NULL,
          importada = coalesce(importada, ?) WHERE id = ?`,
       )
-      .run(destino.id, json, clave(datos), ahora, actual.id);
+      .run(t.id, json, clave(datos), ahora, actual.id);
     return factura(actual.id);
   }
   const nuevo = randomUUID();
@@ -276,12 +332,13 @@ export function importarFactura(id: string | null, g: Guardar): Factura {
       `INSERT INTO facturas (id, trimestre_id, estado, datos, clave, creada, importada)
        VALUES (?, ?, 'importada', ?, ?, ?, ?)`,
     )
-    .run(nuevo, destino.id, json, clave(datos), ahora, ahora);
+    .run(nuevo, t.id, json, clave(datos), ahora, ahora);
   return factura(nuevo);
 }
 
 export function eliminarFactura(id: string) {
   const f = factura(id);
+  noEmitida(f);
   trimestreAbierto(f.trimestreId);
   db().prepare("DELETE FROM facturas WHERE id = ?").run(id);
   if (f.archivo) fs.rmSync(rutaDocumento(f.archivo), { force: true });

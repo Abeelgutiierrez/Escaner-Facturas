@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { strFromU8, unzipSync, zipSync } from "fflate";
 import { execFileSync } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { Datos } from "@/domain/factura";
+import { CAMPOS_NUEVOS, type Datos } from "@/domain/factura";
 import {
   crearSesion,
   guardarContrasena,
@@ -87,6 +87,7 @@ const base: Datos = {
   retencion: 0,
   total: 12100,
   deducible: 100,
+  ...CAMPOS_NUEVOS,
 };
 const T1 = () => crearTrimestre({ anio: 2026, numero: 1 });
 async function leida(id: string) {
@@ -344,6 +345,8 @@ describe("lector con IA", () => {
     recargo: null,
     retencion: -1.5,
     total: 12.16,
+    categoria: null,
+    otra_moneda: false,
     dudas: ["fecha"],
   };
   const cliente = (
@@ -544,7 +547,7 @@ describe("acceso y copias", () => {
       "cerrado",
     ]);
     const estados = facturasDe(trimestreId).map((f) => f.estado);
-    expect(estados.filter((e) => e === "leyendo")).toHaveLength(4);
+    expect(estados.filter((e) => e === "leyendo")).toHaveLength(5);
     expect(estados.filter((e) => e === "importada").length).toBeGreaterThan(5);
     borrarEjemplo();
     expect(listarTrimestres()).toEqual([]);

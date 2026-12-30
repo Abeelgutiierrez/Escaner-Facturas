@@ -42,6 +42,43 @@ const MIGRACIONES = [
    CREATE INDEX facturas_trimestre ON facturas (trimestre_id, estado);
    CREATE INDEX facturas_clave ON facturas (clave);
    CREATE INDEX facturas_sha256 ON facturas (sha256);`,
+  // 2.0: trimestres enviados, facturas hechas aquí y clientes.
+  `ALTER TABLE trimestres ADD COLUMN enviado TEXT;
+   ALTER TABLE trimestres ADD COLUMN modelos TEXT;
+   ALTER TABLE facturas ADD COLUMN emision TEXT;
+   ALTER TABLE facturas ADD COLUMN serie TEXT;
+   ALTER TABLE facturas ADD COLUMN correlativo INTEGER;
+   CREATE UNIQUE INDEX facturas_correlativo ON facturas (serie, correlativo) WHERE emision IS NOT NULL;
+   CREATE TABLE clientes (
+     id INTEGER PRIMARY KEY,
+     nombre TEXT NOT NULL,
+     nif TEXT NOT NULL UNIQUE,
+     domicilio TEXT NOT NULL,
+     origen TEXT NOT NULL DEFAULT 'es' CHECK (origen IN ('es', 'ue', 'fuera')),
+     creado TEXT NOT NULL
+   ) STRICT;
+   -- Lo enviado a Hacienda y lo emitido no se toca, tampoco por un fallo del programa.
+   -- El negocio de ejemplo sí se puede borrar entero.
+   CREATE TRIGGER enviado_alta BEFORE INSERT ON facturas
+   WHEN (SELECT enviado FROM trimestres WHERE id = NEW.trimestre_id) IS NOT NULL
+   BEGIN SELECT RAISE(ABORT, 'El trimestre ya está enviado'); END;
+   CREATE TRIGGER enviado_cambio BEFORE UPDATE ON facturas
+   WHEN EXISTS (SELECT 1 FROM trimestres WHERE id IN (OLD.trimestre_id, NEW.trimestre_id) AND enviado IS NOT NULL)
+   BEGIN SELECT RAISE(ABORT, 'El trimestre ya está enviado'); END;
+   CREATE TRIGGER enviado_baja BEFORE DELETE ON facturas
+   WHEN (SELECT enviado FROM trimestres WHERE id = OLD.trimestre_id) IS NOT NULL
+     AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'ejemplo')
+   BEGIN SELECT RAISE(ABORT, 'El trimestre ya está enviado'); END;
+   CREATE TRIGGER enviado_trimestre BEFORE UPDATE ON trimestres WHEN OLD.enviado IS NOT NULL
+   BEGIN SELECT RAISE(ABORT, 'El trimestre ya está enviado'); END;
+   CREATE TRIGGER enviado_trimestre_baja BEFORE DELETE ON trimestres
+   WHEN OLD.enviado IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'ejemplo')
+   BEGIN SELECT RAISE(ABORT, 'El trimestre ya está enviado'); END;
+   CREATE TRIGGER emitida_cambio BEFORE UPDATE ON facturas WHEN OLD.emision IS NOT NULL
+   BEGIN SELECT RAISE(ABORT, 'Una factura emitida no se cambia'); END;
+   CREATE TRIGGER emitida_baja BEFORE DELETE ON facturas
+   WHEN OLD.emision IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'ejemplo')
+   BEGIN SELECT RAISE(ABORT, 'Una factura emitida no se borra'); END;`,
 ];
 
 export const VERSION_DB = MIGRACIONES.length;
@@ -106,8 +143,21 @@ export function guardarAjuste(clave: string, valor: string) {
 
 /** Cliente o proveedor con el que ya se ha trabajado. */
 export type Contacto = { nombre: string; nif: string };
-export type Negocio = { nombre: string; nif: string };
+export type Negocio = {
+  nombre: string;
+  nif: string;
+  /** Hacen falta para emitir facturas. */
+  domicilio: string;
+  pago: string;
+};
 export function negocio(): Negocio | null {
   const nombre = ajuste("negocio_nombre");
-  return nombre ? { nombre, nif: ajuste("negocio_nif") || "" } : null;
+  return nombre
+    ? {
+        nombre,
+        nif: ajuste("negocio_nif") || "",
+        domicilio: ajuste("negocio_domicilio") || "",
+        pago: ajuste("negocio_pago") || "",
+      }
+    : null;
 }

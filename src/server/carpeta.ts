@@ -1,11 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Factura } from "@/domain/factura";
+import type { Guardados } from "@/domain/modelos";
 import type { Trimestre } from "@/domain/trimestre";
 import { carpetaDatos, db, negocio, rutaDocumento, rutaTrimestre } from "./db";
 import { ErrorUsuario } from "./errores";
 import { crearExcel } from "./excel";
 import { facturasDe } from "./facturas";
+import { calcularModelos } from "./impuestos";
 import { limpiarNombre, trimestre, trimestreAbierto } from "./trimestres";
 import type { EntradaZip } from "./zip";
 
@@ -108,6 +110,11 @@ export function reabrirTrimestre(id: number): Trimestre {
   const t = trimestre(id);
   if (t.estado !== "cerrado")
     throw new ErrorUsuario("Este trimestre ya está abierto.", 409);
+  if (t.enviado)
+    throw new ErrorUsuario(
+      "Este trimestre ya está enviado a Hacienda: no se puede reabrir.",
+      409,
+    );
   db()
     .prepare(
       "UPDATE trimestres SET estado = 'abierto', cerrado = NULL, carpeta = NULL WHERE id = ?",
@@ -115,6 +122,25 @@ export function reabrirTrimestre(id: number): Trimestre {
     .run(id);
   if (t.carpeta)
     fs.rmSync(rutaTrimestre(t.carpeta), { recursive: true, force: true });
+  return trimestre(id);
+}
+
+/**
+ * Marca el trimestre como presentado en Hacienda y guarda sus modelos. No tiene
+ * vuelta atrás: desde aquí solo se puede consultar y descargar.
+ */
+export function enviarTrimestre(id: number, devolucion = false): Trimestre {
+  const t = trimestre(id);
+  if (t.enviado) throw new ErrorUsuario("Este trimestre ya está enviado.", 409);
+  if (t.estado !== "cerrado")
+    throw new ErrorUsuario("Finaliza el trimestre antes de enviarlo.", 409);
+  const guardados: Guardados = {
+    modelos: calcularModelos().get(id)!,
+    devolucion: devolucion && t.numero === 4,
+  };
+  db()
+    .prepare("UPDATE trimestres SET enviado = ?, modelos = ? WHERE id = ?")
+    .run(new Date().toISOString(), JSON.stringify(guardados), id);
   return trimestre(id);
 }
 

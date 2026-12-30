@@ -1,30 +1,34 @@
 "use client";
-import { FolderCheck, RotateCcw, Trash2 } from "lucide-react";
+import { FolderCheck, RotateCcw, Stamp, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, mensaje } from "@/lib/api";
 import { Dialogo } from "./dialogo";
 
-type Accion = "finalizar" | "reabrir" | "borrar";
+type Accion = "finalizar" | "reabrir" | "borrar" | "enviar";
 
-/** Finalizar, reabrir o borrar un trimestre, siempre con confirmación. */
+/** Finalizar, enviar, reabrir o borrar un trimestre, siempre con confirmación. */
 export function AccionTrimestre({
   id,
   nombre,
   accion,
   pendientes = 0,
   resultado,
+  devolucion = false,
 }: {
   id: number;
   nombre: string;
   accion: Accion;
   pendientes?: number;
   resultado?: string;
+  /** Cuarto trimestre a favor: se pregunta si se ha pedido el dinero de vuelta. */
+  devolucion?: boolean;
 }) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [valor, setValor] = useState(nombre);
+  const [pedida, setPedida] = useState(false);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const cerrar = () => setAbierto(false);
@@ -40,6 +44,12 @@ export function AccionTrimestre({
       titulo: "Reabrir trimestre",
       si: "Reabrir trimestre",
       Icono: RotateCcw,
+    },
+    enviar: {
+      boton: "Marcar como enviado",
+      titulo: "¿Ya lo has presentado?",
+      si: "Sí, está enviado",
+      Icono: Stamp,
     },
     borrar: {
       boton: "Borrar trimestre",
@@ -60,7 +70,11 @@ export function AccionTrimestre({
         await api(
           "POST",
           `trimestres/${id}/${accion}`,
-          accion === "finalizar" ? { nombre: valor } : undefined,
+          accion === "finalizar"
+            ? { nombre: valor }
+            : accion === "enviar"
+              ? { devolucion: pedida }
+              : undefined,
         );
       cerrar();
       router.refresh();
@@ -73,7 +87,7 @@ export function AccionTrimestre({
     <>
       <button
         type="button"
-        className="boton suave"
+        className={accion === "enviar" ? "boton azul" : "boton suave"}
         onClick={() => {
           setValor(nombre);
           setError("");
@@ -120,9 +134,35 @@ export function AccionTrimestre({
             {accion === "reabrir" && (
               <p>
                 Podrás cambiar sus facturas. La carpeta se creará de nuevo al
-                volver a finalizarlo. Si ya has presentado el modelo 303,
-                consulta antes con tu gestoría.
+                volver a finalizarlo. Si ya has presentado sus impuestos, no lo
+                reabras: márcalo como enviado.
               </p>
+            )}
+            {accion === "enviar" && (
+              <>
+                <p>
+                  Márcalo solo si ya has presentado los impuestos de «{nombre}».
+                </p>
+                <p className="cinta">
+                  Es para siempre. No podrás añadir, corregir ni borrar
+                  facturas, ni volver a abrirlo.
+                </p>
+                {devolucion && (
+                  <label className="casilla-si">
+                    <input
+                      type="checkbox"
+                      checked={pedida}
+                      onChange={(e) => setPedida(e.target.checked)}
+                    />
+                    <span>
+                      He pedido que me devuelvan el IVA a mi favor
+                      <small>
+                        Si no la marcas, se restará en el siguiente trimestre.
+                      </small>
+                    </span>
+                  </label>
+                )}
+              </>
             )}
             {accion === "borrar" && (
               <p>«{nombre}» no tiene facturas. Se borrará por completo.</p>
@@ -136,7 +176,10 @@ export function AccionTrimestre({
               <button type="button" className="boton suave" onClick={cerrar}>
                 Cancelar
               </button>
-              <button className="boton" disabled={enviando}>
+              <button
+                className={accion === "enviar" ? "boton azul" : "boton"}
+                disabled={enviando}
+              >
                 {textos.si}
               </button>
             </footer>

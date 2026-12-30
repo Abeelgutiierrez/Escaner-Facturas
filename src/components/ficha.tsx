@@ -1,5 +1,7 @@
 import { CircleAlert } from "lucide-react";
 import { euros, porcentaje } from "@/domain/dinero";
+import { CATEGORIAS, ORIGENES } from "@/domain/gastos";
+import { deducibleDe } from "@/domain/libro";
 import { totalCalculado, type Campo, type Datos } from "@/domain/factura";
 import { fechaCorta } from "@/domain/trimestre";
 
@@ -24,13 +26,26 @@ export function Ficha({
       `IVA ${porcentaje(l.tipo ?? 0)}`,
       `${euros(l.cuota ?? 0)} sobre ${euros(l.base ?? 0)}`,
     ]),
-    ...(d.deducible < 100
+    ...(d.origen !== "es"
+      ? [["nif", "País", ORIGENES[d.origen]] as [Campo, string, string]]
+      : []),
+    ...(d.categoria
       ? [
-          ["lineas", "IVA deducible", `${d.deducible} %`] as [
+          ["tipo", "Clase de gasto", CATEGORIAS[d.categoria]] as [
             Campo,
             string,
             string,
           ],
+        ]
+      : []),
+    ...(d.tipo === "recibida" &&
+    (d.dudoso || deducibleDe(d) < 100 || d.renta < 100)
+      ? [
+          [
+            "tipo",
+            "Se deduce",
+            `${deducibleDe(d)} % del IVA y ${d.renta} % en el IRPF${d.dudoso ? ". Gasto dudoso: guarda pruebas" : ""}`,
+          ] as [Campo, string, string],
         ]
       : []),
     ...(d.recargo

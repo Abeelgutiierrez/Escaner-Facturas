@@ -8,6 +8,8 @@ import { crearTrimestre, listarTrimestres } from "@/server/trimestres";
 const Entrada = z.object({
   nombre: z.string().trim().max(200),
   nif: z.string().max(30),
+  domicilio: z.string().trim().max(250).optional(),
+  pago: z.string().trim().max(200).optional(),
   /** Solo en la configuración inicial. */
   periodo: z
     .object({
@@ -18,7 +20,9 @@ const Entrada = z.object({
 });
 
 export const PUT = ruta(async (peticion) => {
-  const { nombre, nif, periodo } = Entrada.parse(await peticion.json());
+  const { nombre, nif, periodo, domicilio, pago } = Entrada.parse(
+    await peticion.json(),
+  );
   if (!nombre) throw new ErrorUsuario("Escribe el nombre del negocio.");
   if (!nifValido(nif))
     throw new ErrorUsuario(
@@ -28,6 +32,8 @@ export const PUT = ruta(async (peticion) => {
     const primeraVez = !negocio();
     guardarAjuste("negocio_nombre", nombre);
     guardarAjuste("negocio_nif", normalizarNif(nif));
+    if (domicilio !== undefined) guardarAjuste("negocio_domicilio", domicilio);
+    if (pago !== undefined) guardarAjuste("negocio_pago", pago);
     return primeraVez && periodo && !listarTrimestres().length
       ? crearTrimestre(periodo).id
       : null;

@@ -13,6 +13,8 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/*": [
       "./ejemplos/**/*",
+      // Las tipografías de las facturas en PDF.
+      "./src/app/fonts/*",
       "./node_modules/@napi-rs/canvas*/**/*",
       "./node_modules/@tesseract.js-data/spa/4.0.0_best_int/*",
       "./node_modules/pdfjs-dist/package.json",

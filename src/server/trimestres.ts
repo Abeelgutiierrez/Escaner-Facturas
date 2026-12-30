@@ -1,4 +1,8 @@
 import {
+  bloqueoDe,
+  comparar,
+  enCurso,
+  hoyEnMadrid,
   nombrePropuesto,
   siguiente,
   trimestreDe,
@@ -8,7 +12,8 @@ import {
 import { db } from "./db";
 import { ErrorUsuario } from "./errores";
 
-const COLUMNAS = "id, anio, numero, nombre, estado, creado, cerrado, carpeta";
+const COLUMNAS =
+  "id, anio, numero, nombre, estado, creado, cerrado, carpeta, enviado";
 
 /** Todos los trimestres, del más reciente al más antiguo. */
 export const listarTrimestres = () =>
@@ -18,11 +23,15 @@ export const listarTrimestres = () =>
     )
     .all() as Trimestre[];
 
-/** El trimestre en curso: el más antiguo sin finalizar, que es el que toca presentar. */
-export const trimestreActual = () =>
-  listarTrimestres()
-    .filter((t) => t.estado === "abierto")
-    .at(-1);
+/** El trimestre que se está haciendo ahora, donde entran las facturas nuevas. */
+export const trimestreActual = (hoy = hoyEnMadrid()) =>
+  enCurso(
+    listarTrimestres().filter((t) => t.estado === "abierto"),
+    hoy,
+  );
+/** El que contiene ese periodo; si no existe, se crea. */
+export const trimestreDelPeriodo = (p: Periodo): Trimestre =>
+  listarTrimestres().find((t) => comparar(t, p) === 0) ?? crearTrimestre(p);
 
 export function trimestre(id: number): Trimestre {
   const t = db()
@@ -35,7 +44,9 @@ export function trimestreAbierto(id: number): Trimestre {
   const t = trimestre(id);
   if (t.estado !== "abierto")
     throw new ErrorUsuario(
-      "Este trimestre está finalizado. Reábrelo para hacer cambios.",
+      t.enviado
+        ? bloqueoDe(t)!
+        : "Este trimestre está finalizado. Reábrelo para hacer cambios.",
       409,
     );
   return t;
@@ -70,6 +81,21 @@ export function crearTrimestre(p: Periodo, nombre?: string): Trimestre {
       new Date().toISOString(),
     );
   return trimestre(Number(lastInsertRowid));
+}
+
+/** Abre un año con sus cuatro trimestres; si ya había alguno, crea los que faltan. */
+export function crearAnio(anio: number) {
+  const hay = new Set(
+    listarTrimestres()
+      .filter((t) => t.anio === anio)
+      .map((t) => t.numero),
+  );
+  if (hay.size === 4)
+    throw new ErrorUsuario(`El año ${anio} ya está abierto.`, 409);
+  db().transaction(() => {
+    for (const numero of [1, 2, 3, 4] as const)
+      if (!hay.has(numero)) crearTrimestre({ anio, numero });
+  })();
 }
 
 /** Borra un trimestre creado por error; solo si no tiene ninguna factura. */

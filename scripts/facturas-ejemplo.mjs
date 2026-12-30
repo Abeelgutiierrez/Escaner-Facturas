@@ -228,6 +228,33 @@ const E = {
     2752,
     "Carrer del Racó 5, 08221 Terrassa",
   ),
+  // De otros países, con NIF inventados
+  lumen: {
+    nombre: "Lumen Verlag GmbH",
+    nif: "DE900000018",
+    dir: "Musterstrasse 14, 10999 Berlin, Alemania",
+  },
+  nube: {
+    nombre: "Nimbus Cloud Ireland Ltd",
+    nif: "IE9000001T",
+    dir: "12 Sample Quay, Dublin 2, Ireland",
+  },
+  fotos: {
+    nombre: "Bildwerk Stock GmbH",
+    nif: "DE900000026",
+    dir: "Beispielweg 3, 20095 Hamburg, Germany",
+  },
+  fotografo: {
+    nombre: "Arnau Vila Costa",
+    nif: "00000014Z",
+    dir: "Carrer del Vapor 9, 08221 Terrassa",
+  },
+  moda: empresa(
+    "Modas Rambla SL",
+    "B",
+    2971,
+    "Rambla d'Ègara 40, 08221 Terrassa",
+  ),
   comida: empresa(
     "Taverna del Raval SL",
     "B",
@@ -283,6 +310,15 @@ FACTURAS.push(
   emitida("2026-2", "emitida-011.pdf", E.bodega, "2026-011", "2026-04-23", [
     ["Etiquetas para tres vinos", 1650, 21],
   ]),
+  emitida(
+    "2026-2",
+    "emitida-013.pdf",
+    E.lumen,
+    "2026-013",
+    "2026-05-14",
+    [["Cubiertas de una colección", 2600, 0]],
+    { irpf: 0 },
+  ),
   emitida("2026-2", "emitida-014.pdf", E.yoga, "2026-014", "2026-05-29", [
     ["Web y sistema de reservas", 1280, 21],
   ]),
@@ -312,6 +348,33 @@ FACTURAS.push(
   emitida("2026-3", "emitida-020.pdf", E.bodega, "2026-020", "2026-08-31", [
     ["Catálogo de otoño", 940, 21],
   ]),
+  emitida(
+    "2026-3",
+    "emitida-021.pdf",
+    E.lumen,
+    "2026-021",
+    "2026-09-04",
+    [["Interiores e ilustraciones", 3900, 0]],
+    { irpf: 0 },
+  ),
+  recibida(
+    "2026-3",
+    "nube-07.pdf",
+    E.nube,
+    "INV-7731042",
+    "2026-07-31",
+    [["Cloud storage, July 2026", 24, 0]],
+    { modelo: "internacional", color: "#1d4ed8" },
+  ),
+  recibida(
+    "2026-3",
+    "fotografo-09.pdf",
+    E.fotografo,
+    "18/2026",
+    "2026-09-16",
+    [["Sesión de fotos de producto", 380, 21]],
+    { irpf: 15, color: "#0f4c5c" },
+  ),
   emitida("2026-3", "emitida-023.pdf", E.clinica, "2026-023", "2026-09-22", [
     ["Identidad y señalización", 2760, 21],
   ]),
@@ -346,6 +409,42 @@ FACTURAS.push(
     ["Campaña de turrones", 1980, 21],
     ["Fotografía de producto", 420, 21],
   ]),
+  emitida(
+    "2026-4",
+    "emitida-029.pdf",
+    E.lumen,
+    "2026-029",
+    "2026-11-12",
+    [["Catálogo de primavera", 2400, 0]],
+    { irpf: 0 },
+  ),
+  recibida(
+    "2026-4",
+    "nube-10.pdf",
+    E.nube,
+    "INV-7980216",
+    "2026-10-31",
+    [["Cloud storage, October 2026", 24, 0]],
+    { modelo: "internacional", color: "#1d4ed8" },
+  ),
+  recibida(
+    "2026-4",
+    "fotos-11.pdf",
+    E.fotos,
+    "BW-2026-5518",
+    "2026-11-09",
+    [["Image licence, 10 pictures", 90, 19]],
+    { modelo: "internacional", color: "#9f1239" },
+  ),
+  recibida(
+    "2026-4",
+    "fotografo-10.pdf",
+    E.fotografo,
+    "21/2026",
+    "2026-10-21",
+    [["Fotografía de turrones", 420, 21]],
+    { irpf: 15, color: "#0f4c5c" },
+  ),
   emitida("2026-4", "emitida-030.pdf", E.yoga, "2026-030", "2026-11-26", [
     ["Mantenimiento de la web", 360, 21],
   ]),
@@ -411,6 +510,15 @@ FACTURAS.push(
   ),
   recibida(
     "2026-4",
+    "ropa-12.jpg",
+    E.moda,
+    "T-2026-90418",
+    "2026-12-09",
+    [["Chaqueta de lana", 74.38, 21]],
+    { revisar: true, ticket: true, receptor: null },
+  ),
+  recibida(
+    "2026-4",
     "comida-12.jpg",
     E.comida,
     "S2-10447",
@@ -441,7 +549,7 @@ const MODELOS = {
     <section><small>Cliente</small><br><b>${x.receptor?.nombre}</b><br>${x.receptor?.dir}<br>NIF ${x.receptor?.nif}</section>
     <table><tr><th>Concepto</th><th>IVA</th><th>Importe</th></tr>${x.conceptos.map(([c, b, t]) => `<tr><td>${c}</td><td>${t} %</td><td>${e(b)}</td></tr>`).join("")}</table>
     <table class="t">${lineasIva(d)}${d.retencion ? `<tr><td>Retención IRPF ${x.irpf} %</td><td>-${e(d.retencion)}</td></tr>` : ""}<tr><td>Total</td><td>${e(d.total)}</td></tr></table>
-    <section><small>Factura de ejemplo con datos ficticios.</small></section>`,
+    <section><small>${d.lineas.some((l) => !l.tipo) ? "Inversión del sujeto pasivo. " : ""}Factura de ejemplo con datos ficticios.</small></section>`,
   moderna: (
     x,
     d,
@@ -452,6 +560,15 @@ const MODELOS = {
     <table class="c"><tr><th>Descripción</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr>${x.conceptos.map(([c, b]) => `<tr><td>${c}</td><td>1</td><td>${e(b)}</td><td>${e(b)}</td></tr>`).join("")}</table>
     <table class="i"><tr><th>Base imponible</th><th>% IVA</th><th>Cuota IVA</th></tr>${d.lineas.map((l) => `<tr><td>${e(l.base)}</td><td>${l.tipo},00 %</td><td>${e(l.cuota)}</td></tr>`).join("")}</table>
     <div class="p"><span>Total a pagar</span><span>${e(d.total)}</span></div><footer>Factura de ejemplo con datos ficticios.</footer></main>`,
+  internacional: (
+    x,
+    d,
+  ) => `<style>body{font:13px/1.6 Arial,sans-serif;color:#1f2937;margin:54px 60px}h1{font-size:25px;margin:0 0 26px;color:${x.color}}.g{display:flex;gap:60px;margin:26px 0}.g>div{flex:1}table{width:100%;border-collapse:collapse;margin-top:16px}th{color:#6b7280;font-weight:400}th,td{padding:9px 4px;text-align:right;border-bottom:1px solid #e5e7eb}td:first-child,th:first-child{text-align:left}.s{width:340px;margin-left:auto}.s tr:last-child td{font-weight:700;font-size:16px}</style>
+    <h1>Invoice</h1><div>Invoice number: ${x.numero}</div><div>Date of issue: ${new Date(x.fecha).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</div>
+    <div class="g"><div><b>${x.emisor.nombre}</b><br>${x.emisor.dir}<br>VAT number: ${x.emisor.nif}</div><div>Bill to<br><b>${x.receptor.nombre}</b><br>${x.receptor.dir}<br>VAT number: ES${x.receptor.nif}</div></div>
+    <table><tr><th>Description</th><th>Qty</th><th>Amount</th></tr>${x.conceptos.map(([c, b]) => `<tr><td>${c}</td><td>1</td><td>€${b.toFixed(2)}</td></tr>`).join("")}</table>
+    <table class="s">${d.lineas.map((l) => `<tr><td>Subtotal</td><td>€${l.base.toFixed(2)}</td></tr><tr><td>VAT ${l.tipo}%</td><td>€${l.cuota.toFixed(2)}</td></tr>`).join("")}<tr><td>Amount due</td><td>€${d.total.toFixed(2)}</td></tr></table>
+    <p>${d.lineas.some((l) => !l.tipo) ? "Reverse charge: VAT to be accounted for by the recipient. " : ""}Sample invoice with fictitious data.</p>`,
   suministro: (
     x,
     d,

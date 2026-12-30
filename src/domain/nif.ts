@@ -30,6 +30,14 @@ function controlEntidad(n: string) {
   return n[8] === String(control) || n[8] === "JABCDEFGHI"[control];
 }
 
+const UE =
+  /^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)[A-Z0-9]*\d[A-Z0-9]*$/;
+/** NIF-IVA de otro país de la Unión Europea. */
+export const paisUe = (nif: string) => {
+  const n = normalizarNif(nif);
+  return !nifValido(n) && n.length >= 8 && UE.test(n);
+};
+
 /** NIF-IVA de otro país de la UE o identificador extranjero: no se puede comprobar aquí. */
 export const pareceExtranjero = (nif: string) =>
   /^(AT|BE|BG|CY|CZ|DE|DK|EE|EL|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|GB|XI|CHE|EU|US)[A-Z0-9]{5,}$/.test(

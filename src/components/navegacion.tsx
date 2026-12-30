@@ -15,18 +15,29 @@ export function Navegacion() {
       </ViewTransition>
     );
   const enRegistro = /^\/(registro|trimestre)/.test(ruta);
+  const enFacturar = ruta.startsWith("/facturar");
+  const enImpuestos = ruta.startsWith("/impuestos");
   return (
     <>
       <Link href="/" aria-current={aqui(ruta === "/")}>
         Añadir
         {raya(ruta === "/")}
       </Link>
+      <Link href="/facturar" aria-current={aqui(enFacturar)}>
+        Facturar
+        {raya(enFacturar)}
+      </Link>
       <Link href="/registro" aria-current={aqui(enRegistro)}>
         Registro
         {raya(enRegistro)}
       </Link>
+      <Link href="/impuestos" aria-current={aqui(enImpuestos)}>
+        Impuestos
+        {raya(enImpuestos)}
+      </Link>
       <Link
         href="/ajustes"
+        className="engranaje"
         aria-label="Ajustes"
         title="Ajustes"
         aria-current={aqui(ruta === "/ajustes")}

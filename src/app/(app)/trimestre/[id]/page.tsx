@@ -2,18 +2,24 @@ import { ArrowRight, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Anios } from "@/components/anios";
 import { AccionTrimestre } from "@/components/cerrar-trimestre";
 import { Libro } from "@/components/libro";
-import { NuevoTrimestre } from "@/components/nuevo-trimestre";
 import { Talonario } from "@/components/talonario";
 import { CuentaIva } from "@/components/tira";
 import { euros } from "@/domain/dinero";
 import { totales } from "@/domain/libro";
-import { codigo, cuenta303, hoyEnMadrid, plazo303 } from "@/domain/trimestre";
+import {
+  cuenta303,
+  fechaCorta,
+  hoyEnMadrid,
+  plazo303,
+} from "@/domain/trimestre";
 import { nombreExcel } from "@/server/carpeta";
 import { facturasDe } from "@/server/facturas";
 import { exigirSesion } from "@/server/sesion";
-import { listarTrimestres, periodoPropuesto } from "@/server/trimestres";
+import { talonario } from "@/server/talonario";
+import { listarTrimestres } from "@/server/trimestres";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -43,6 +49,12 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
   const primera = pendientes.find((f) => f.estado !== "leyendo");
   const cerrado = t.estado === "cerrado";
   const { repercutido, soportado, resultado } = totales(facturas);
+  const { anios, matrices } = talonario(
+    trimestres,
+    t,
+    "/trimestre/",
+    (x) => totales(facturasDe(x.id)).resultado,
+  );
 
   return (
     <>
@@ -50,24 +62,28 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
         <div className="ancho">
           <div className="franja-titulo">
             <h1>{t.nombre}</h1>
-            {cerrado && <span className="sello">Finalizado</span>}
+            {cerrado && (
+              <span className="sello">
+                {t.enviado ? "Enviado" : "Finalizado"}
+              </span>
+            )}
+            <Anios actual={t.anio} anios={anios} base="/registro" />
           </div>
           <CuentaIva cobrado={repercutido} pagado={soportado} />
           <p className="plazo">
-            Modelo 303: se presenta {plazo303(t)}.
-            {!cerrado && <b> {cuenta303(t, hoyEnMadrid())}.</b>}
+            {t.enviado ? (
+              <>
+                <b>Presentado.</b> Lo marcaste como enviado el{" "}
+                {fechaCorta(hoyEnMadrid(new Date(t.enviado)))}.
+              </>
+            ) : (
+              <>
+                Modelo 303: se presenta {plazo303(t)}.{" "}
+                <b>{cuenta303(t, hoyEnMadrid())}.</b>
+              </>
+            )}
           </p>
-          {trimestres.length > 1 && (
-            <Talonario
-              actual={t.id}
-              trimestres={trimestres.map((x) => ({
-                id: x.id,
-                codigo: codigo(x),
-                nombre: x.nombre,
-                resultado: totales(facturasDe(x.id)).resultado,
-              }))}
-            />
-          )}
+          <Talonario matrices={matrices} base="/trimestre/" />
         </div>
       </section>
 
@@ -145,27 +161,35 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
 
         <section className="cierre" aria-label="Cierre del trimestre">
           <p>
-            {cerrado
-              ? "Trimestre finalizado: ya no se puede cambiar."
-              : facturas.length
-                ? "¿Has terminado este trimestre? Finalízalo para que nada cambie."
-                : "Este trimestre está vacío."}
+            {t.enviado
+              ? "Este trimestre está en Hacienda y no se puede tocar: solo consultarlo y descargarlo."
+              : cerrado
+                ? "Trimestre finalizado. Cuando lo hayas presentado en Hacienda, márcalo como enviado."
+                : facturas.length
+                  ? "¿Has terminado este trimestre? Finalízalo para que nada cambie."
+                  : "Este trimestre está vacío."}
           </p>
-          <div className="fila-botones">
-            <AccionTrimestre
-              id={t.id}
-              nombre={t.nombre}
-              accion={
-                cerrado ? "reabrir" : facturas.length ? "finalizar" : "borrar"
-              }
-              pendientes={pendientes.length}
-              resultado={`${cuantas(guardadas.length)}. Cobrado menos pagado: ${euros(resultado)}`}
-            />
-            <NuevoTrimestre
-              propuesto={periodoPropuesto()}
-              clase={cerrado ? "boton" : "boton suave"}
-            />
-          </div>
+          {!t.enviado && (
+            <div className="fila-botones">
+              {cerrado && (
+                <AccionTrimestre
+                  id={t.id}
+                  nombre={t.nombre}
+                  accion="enviar"
+                  devolucion={t.numero === 4 && resultado < 0}
+                />
+              )}
+              <AccionTrimestre
+                id={t.id}
+                nombre={t.nombre}
+                accion={
+                  cerrado ? "reabrir" : facturas.length ? "finalizar" : "borrar"
+                }
+                pendientes={pendientes.length}
+                resultado={`${cuantas(guardadas.length)}. Cobrado menos pagado: ${euros(resultado)}`}
+              />
+            </div>
+          )}
         </section>
       </div>
     </>

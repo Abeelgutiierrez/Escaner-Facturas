@@ -1,9 +1,12 @@
 import { Download, LogOut } from "lucide-react";
 import type { Metadata } from "next";
 import { FormularioNegocio } from "@/components/formulario-negocio";
+import { FormularioPerfil } from "@/components/formulario-perfil";
+import { ElegirPlan } from "@/components/plan";
 import { listarCopias } from "@/server/copias";
 import { CambiarContrasena } from "@/components/contrasena";
 import { MIN_CONTRASENA, modoAcceso } from "@/server/auth";
+import { esPremium, perfil, plan, planFijado } from "@/server/fiscal";
 import { lectorActivo } from "@/server/lector";
 import { exigirSesion } from "@/server/sesion";
 import { fechaCorta } from "@/domain/trimestre";
@@ -22,6 +25,20 @@ export default async function Ajustes() {
           <FormularioNegocio negocio={negocio} />
         </div>{" "}
       </section>
+      <section id="plan">
+        <h2>Plan</h2>
+        <div>
+          <ElegirPlan plan={plan()} fijado={planFijado() !== null} />
+        </div>
+      </section>
+      {esPremium() && (
+        <section id="actividad">
+          <h2>Tu actividad</h2>
+          <div>
+            <FormularioPerfil inicial={perfil()} />
+          </div>
+        </section>
+      )}
       <section>
         <h2>Lectura de facturas</h2>
         <div>

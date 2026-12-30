@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { unzipSync } from "fflate";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 /** Con CAPTURAS=carpeta guarda una imagen de cada pantalla. */
 const capturas = process.env.CAPTURAS;
@@ -97,9 +97,9 @@ test("el negocio de ejemplo enseña la aplicación llena y se borra", async ({
   await expect(
     page.getByRole("heading", { name: "Mete aquí la factura" }),
   ).toBeVisible();
-  // Estas cuatro se leen de verdad, dos de ellas desde una foto.
+  // Estas cinco se leen de verdad, tres de ellas desde una foto.
   const pendientes = page.locator(".pendientes a");
-  await expect(pendientes).toHaveCount(4, { timeout: 60_000 });
+  await expect(pendientes).toHaveCount(5, { timeout: 60_000 });
   await expect(page.locator(".pendientes")).toContainText("Taverna del Raval");
   await accesible(page);
   await foto(page, "30-ejemplo");
@@ -120,7 +120,7 @@ test("el negocio de ejemplo enseña la aplicación llena y se borra", async ({
   await expect(
     page.getByRole("heading", { name: "Cuarto trimestre 2026" }),
   ).toBeVisible();
-  await expect(page.getByText("Faltan 4 facturas por comprobar")).toBeVisible();
+  await expect(page.getByText("Faltan 5 facturas por comprobar")).toBeVisible();
   await accesible(page);
   await foto(page, "33-registro");
   // Lleno de facturas, también cabe en un móvil estrecho.
@@ -142,7 +142,203 @@ test("el negocio de ejemplo enseña la aplicación llena y se borra", async ({
     page.getByRole("heading", { name: "Tercer trimestre 2026" }),
   ).toBeVisible();
   await expect(page.getByText("Trimestre finalizado")).toBeVisible();
+});
 
+/** Con la página llena, también cabe en un móvil estrecho. */
+const cabeEnMovil = async (page: Page, nombre: string) => {
+  const medida = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await sinDesborde(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await sinDesborde(page);
+  await foto(page, `${nombre}-movil`);
+  await page.setViewportSize(medida);
+};
+
+test("un gasto dudoso avisa antes de guardarse", async ({ page }) => {
+  await entrar(page);
+  await page
+    .locator(".pendientes a")
+    .filter({ hasText: "Modas Rambla" })
+    .click();
+  await page.getByRole("button", { name: "Sí, guardar" }).click();
+  const aviso = page.getByRole("dialog");
+  await expect(aviso).toContainText("¿Esta ropa es solo para trabajar?");
+  await expect(aviso.getByRole("link", { name: /Ley/ }).first()).toBeVisible();
+  await accesible(page);
+  await foto(page, "40-gasto-dudoso");
+  await cabeEnMovil(page, "40-gasto-dudoso");
+  await aviso.getByRole("button", { name: /Es ropa de trabajo/ }).click();
+  await page.waitForURL(/guardada=|anterior=/);
+  await page.goto("/registro");
+  await page.getByRole("tab", { name: /Gastos/ }).click();
+  await page.getByRole("link", { name: /Modas Rambla/ }).click();
+  await expect(page.locator(".ficha")).toContainText("Gasto dudoso");
+});
+
+test("los impuestos salen casilla a casilla", async ({ page }) => {
+  await entrar(page);
+  await page.getByRole("link", { name: "Impuestos", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Impuestos" })).toBeVisible();
+  await expect(page.locator(".impreso")).toHaveCount(4);
+  await expect(
+    page.getByRole("button", { name: /Copiar la casilla\s+71/ }),
+  ).toBeVisible();
+  await expect(page.locator(".saldos")).toContainText("Diferencia");
+  await page.waitForTimeout(capturas ? 1500 : 0);
+  await accesible(page);
+  await foto(page, "41-impuestos");
+  await cabeEnMovil(page, "41-impuestos");
+  const excel = await descargar(page, "Descargar el Excel");
+  expect(excel.nombre).toContain("2026");
+  expect(Object.keys(unzipSync(excel.datos))).toContain("xl/workbook.xml");
+});
+
+test("se hace una factura, no se puede tocar y se rectifica", async ({
+  page,
+}) => {
+  await entrar(page);
+  await page.getByRole("link", { name: "Facturar", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Hacer una factura" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Hacer la factura" }).click();
+  await expect(page.locator(".notas.error").first()).toBeVisible();
+  await accesible(page);
+
+  // Se dan de alta dos clientes y se busca uno.
+  for (const [nombre, nif] of [
+    ["Librería Alborada SL", "B12345674"],
+    ["Teatro del Puerto SL", "B76543214"],
+  ]) {
+    await page.getByRole("button", { name: "Nuevo cliente" }).click();
+    const alta = page.getByRole("dialog");
+    await alta.getByLabel("Nombre o razón social").fill(nombre);
+    await alta.getByLabel("NIF").fill(nif);
+    await alta
+      .getByLabel("Domicilio fiscal")
+      .fill("Calle Mayor 1, 28013 Madrid");
+    if (nif === "B12345674") {
+      await accesible(page);
+      await foto(page, "42-cliente");
+    }
+    await alta.getByRole("button", { name: "Guardar cliente" }).click();
+    await expect(page.locator(".cliente-elegido")).toContainText(nombre);
+  }
+  await page.getByRole("combobox", { name: /Buscar/ }).fill("alborada");
+  await foto(page, "43-buscar-cliente");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".cliente-elegido")).toContainText(
+    "Librería Alborada SL",
+  );
+  await page
+    .getByLabel("Concepto", { exact: true })
+    .fill("Diseño de la campaña de Navidad");
+  await page.getByLabel("Precio sin IVA").fill("1000");
+  await page.getByLabel("Retención IRPF").selectOption("1500");
+  const papel = page.getByRole("article", { name: "Así quedará" });
+  await expect(papel).toContainText("1.060,00");
+  await accesible(page);
+  await foto(page, "44-facturar");
+  await cabeEnMovil(page, "44-facturar");
+  await page.getByRole("button", { name: "Hacer la factura" }).click();
+  await accesible(page);
+  await foto(page, "45-confirmar");
+  await page.getByRole("button", { name: "Sí, hacerla" }).click();
+  await expect(page).toHaveURL(/\/factura\/.+hecha=1/);
+  await expect(page.locator(".hecha")).toContainText("hecha");
+  await expect(
+    page.getByRole("button", { name: /Guardar|Corregir|Borrar/ }),
+  ).toHaveCount(0);
+  await page.waitForTimeout(capturas ? 1500 : 0);
+  await accesible(page);
+  await foto(page, "46-hecha");
+  const pdf = await descargar(page, "Descargar");
+  expect(new TextDecoder().decode(pdf.datos.slice(0, 5))).toBe("%PDF-");
+  if (capturas) writeFileSync(`${capturas}/factura.pdf`, pdf.datos);
+
+  await page.getByRole("link", { name: "Rectificar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Rectificar una factura" }),
+  ).toBeVisible();
+  await page.getByLabel("¿Por qué la rectificas?").fill("Precio equivocado");
+  await accesible(page);
+  await foto(page, "47-rectificar");
+  await page.getByRole("button", { name: "Hacer la rectificativa" }).click();
+  await page.getByRole("button", { name: "Sí, hacerla" }).click();
+  await expect(page).toHaveURL(/hecha=1/);
+  await expect(page.getByText("Motivo: Precio equivocado")).toBeVisible();
+});
+
+test("enviado es para siempre y se abre un año nuevo", async ({ page }) => {
+  await entrar(page);
+  await page.goto("/registro?anio=2026");
+  await page
+    .getByRole("navigation", { name: "Trimestres" })
+    .getByRole("link", { name: /3T 2026/ })
+    .click();
+  await page.getByRole("button", { name: "Marcar como enviado" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Es para siempre");
+  await accesible(page);
+  await foto(page, "48-enviar");
+  await page.getByRole("button", { name: "Sí, está enviado" }).click();
+  await expect(page.locator(".franja .sello")).toHaveText("Enviado");
+  await expect(
+    page.getByRole("button", { name: /Reabrir|Finalizar|Marcar|Borrar/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Descargar la carpeta" }),
+  ).toBeVisible();
+  await accesible(page);
+  await foto(page, "49-enviado");
+
+  await page.locator(".anios summary").click();
+  await expect(page.locator(".anios li")).toHaveCount(1);
+  await accesible(page);
+  await foto(page, "50-anios");
+  await page.getByRole("button", { name: "Abrir otro año" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Año")).toHaveValue("2027");
+  await page.getByRole("button", { name: "Abrir 2027" }).click();
+  await expect(page).toHaveURL(/trimestre\/\d+/);
+  await expect(
+    page.getByRole("navigation", { name: "Trimestres" }).getByRole("link"),
+  ).toHaveCount(4);
+  await expect(
+    page.getByRole("heading", { name: "Primer trimestre 2027" }),
+  ).toBeVisible();
+  await page.locator(".anios summary").click();
+  await expect(page.locator(".anios li")).toHaveCount(2);
+  await cabeEnMovil(page, "51-anios");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".anios li").first()).toBeHidden();
+});
+
+test("la actividad decide el IVA y el plan se cambia", async ({ page }) => {
+  await entrar(page);
+  await page.goto("/ajustes");
+  await page.getByLabel("¿A qué te dedicas?").fill("profesora de inglés");
+  const epigrafes = page.getByRole("group", { name: /Elige tu epígrafe/ });
+  await expect(epigrafes.getByRole("button").first()).toBeVisible();
+  await accesible(page);
+  await foto(page, "52-actividad");
+  await cabeEnMovil(page, "52-actividad");
+  await epigrafes.getByRole("button").first().click();
+  await expect(
+    page.getByRole("checkbox", { name: /exenta de IVA/ }),
+  ).toBeChecked();
+  await page.getByRole("button", { name: "Guardar actividad" }).click();
+  await expect(page.getByText("Actividad guardada")).toBeVisible();
+  await page.getByRole("button", { name: "Pasar a Básico" }).click();
+  await expect(
+    page.getByRole("button", { name: "Pasar a Premium" }),
+  ).toBeVisible();
+  await page.goto("/impuestos");
+  await expect(page.getByText("Con Premium ves")).toBeVisible();
+  await accesible(page);
+  await foto(page, "53-solo-premium");
+  await cabeEnMovil(page, "53-solo-premium");
+
+  await page.goto("/");
   await page.getByRole("button", { name: "Empezar con mi negocio" }).click();
   await page
     .getByRole("button", { name: "Borrar el ejemplo y empezar" })

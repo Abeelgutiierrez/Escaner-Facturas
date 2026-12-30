@@ -1,39 +1,56 @@
 import Link from "next/link";
 import { euros } from "@/domain/dinero";
+import type { Periodo } from "@/domain/trimestre";
+import { CrearMatriz } from "./crear-matriz";
 
-/** Los trimestres como matrices de un talonario: se ve el importe y se salta a cualquiera. */
-export function Talonario({
-  actual,
-  trimestres,
-}: {
-  actual: number;
-  trimestres: {
-    id: number;
-    codigo: string;
+export type Matriz = {
+  periodo: Periodo;
+  /** Nula si ese trimestre todavía no se ha creado. */
+  hay: {
+    href: string;
     nombre: string;
     resultado: number;
-  }[];
+    estado: "abierto" | "finalizado" | "enviado";
+    aqui: boolean;
+  } | null;
+};
+/** Los cuatro trimestres del año como matrices de un talonario: se ve el importe y se salta a cualquiera. */
+export function Talonario({
+  matrices,
+  base,
+}: {
+  matrices: Matriz[];
+  base: string;
 }) {
   return (
     <nav className="talonario" aria-label="Trimestres">
-      {trimestres.map((t) => (
-        <Link
-          key={t.id}
-          href={`/trimestre/${t.id}`}
-          aria-current={t.id === actual ? "page" : undefined}
-          title={t.nombre}
-        >
-          <b>{t.codigo}</b>
-          <span>{euros(Math.abs(t.resultado))}</span>
-          <small>
-            {t.resultado < 0
-              ? "A tu favor"
-              : t.resultado
-                ? "A pagar"
-                : "Nada que pagar"}
-          </small>
-        </Link>
-      ))}
+      {matrices.map(({ periodo: p, hay }) =>
+        hay ? (
+          <Link
+            key={p.numero}
+            href={hay.href}
+            aria-current={hay.aqui ? "page" : undefined}
+            title={hay.nombre}
+          >
+            <b>
+              {p.numero}T {p.anio}
+              {hay.estado !== "abierto" && (
+                <em>{hay.estado === "enviado" ? "Enviado" : "Finalizado"}</em>
+              )}
+            </b>
+            <span>{euros(Math.abs(hay.resultado))}</span>
+            <small>
+              {hay.resultado < 0
+                ? "A tu favor"
+                : hay.resultado
+                  ? "A pagar"
+                  : "Nada que pagar"}
+            </small>
+          </Link>
+        ) : (
+          <CrearMatriz key={p.numero} periodo={p} base={base} />
+        ),
+      )}
     </nav>
   );
 }

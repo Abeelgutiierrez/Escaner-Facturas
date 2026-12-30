@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Revision } from "@/components/revision";
 import { datosVacios } from "@/domain/factura";
 import { contactos } from "@/server/facturas";
+import { esPremium, perfil } from "@/server/fiscal";
 import { exigirSesion } from "@/server/sesion";
 import { listarTrimestres } from "@/server/trimestres";
 
@@ -16,9 +17,9 @@ export default async function Nueva({
   searchParams: Promise<{ trimestre?: string }>;
 }) {
   const negocio = await exigirSesion();
-  const abiertos = listarTrimestres().filter((x) => x.estado === "abierto");
+  const trimestres = listarTrimestres();
   const id = Number((await searchParams).trimestre);
-  const t = abiertos.find((x) => x.id === id);
+  const t = trimestres.find((x) => x.id === id && x.estado === "abierto");
   if (!t) notFound();
   return (
     <div className="ancho pagina">
@@ -31,7 +32,8 @@ export default async function Nueva({
           <Revision
             factura={null}
             inicial={datosVacios()}
-            trimestres={abiertos}
+            trimestres={trimestres}
+            perfil={esPremium() ? perfil() : null}
             trimestreId={t.id}
             nifNegocio={negocio.nif}
             contactos={contactos()}

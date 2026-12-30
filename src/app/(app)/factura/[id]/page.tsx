@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleCheck } from "lucide-react";
+import { ArrowLeft, CircleCheck, Download, FilePenLine } from "lucide-react";
 import type { Metadata } from "next";
 import { ViewTransition } from "react";
 import Link from "next/link";
@@ -9,9 +9,15 @@ import { Refrescar } from "@/components/refrescar";
 import { Revision } from "@/components/revision";
 import { comprobar } from "@/domain/factura";
 import { SITIO } from "@/domain/libro";
+import { destinoDe } from "@/domain/trimestre";
 import { buscarFactura, contactos, facturasDe } from "@/server/facturas";
+import { esPremium, perfil } from "@/server/fiscal";
 import { exigirSesion } from "@/server/sesion";
-import { listarTrimestres, trimestre } from "@/server/trimestres";
+import {
+  listarTrimestres,
+  trimestre,
+  trimestreActual,
+} from "@/server/trimestres";
 
 export const metadata: Metadata = { title: "Factura" };
 
@@ -20,16 +26,17 @@ export default async function PaginaFactura({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ anterior?: string }>;
+  searchParams: Promise<{ anterior?: string; hecha?: string }>;
 }) {
   const negocio = await exigirSesion();
   const f = buscarFactura((await params).id);
   if (!f) notFound();
-  const { anterior } = await searchParams;
+  const { anterior, hecha } = await searchParams;
   const guardada = anterior ? buscarFactura(anterior) : null;
   const t = trimestre(f.trimestreId);
-  const abiertos = listarTrimestres().filter((x) => x.estado === "abierto");
-  const otras = abiertos
+  const trimestres = listarTrimestres();
+  const otras = trimestres
+    .filter((x) => x.estado === "abierto")
     .flatMap((x) => facturasDe(x.id))
     .filter(
       (x) =>
@@ -37,9 +44,15 @@ export default async function PaginaFactura({
     );
   const cerrado = t.estado === "cerrado";
   const importada = f.estado === "importada";
+  // Una sin guardar va al trimestre que se está haciendo, aunque se subiera en otro.
+  const base = importada ? t : (trimestreActual() ?? t);
+  const destino = destinoDe(f.datos, base, trimestres);
   const faltan =
-    comprobar(f.datos, { periodo: t, nifNegocio: negocio.nif }).errores.length >
-    0;
+    comprobar(f.datos, {
+      periodo: destino.periodo,
+      nifNegocio: negocio.nif,
+    }).errores.length > 0;
+  const rectificada = f.emision?.rectifica;
   return (
     <div className="ancho pagina">
       <Link className="volver" href={importada ? `/trimestre/${t.id}` : "/"}>
@@ -56,6 +69,15 @@ export default async function PaginaFactura({
             {otras.length
               ? `Quedan ${otras.length + 1}.`
               : "Esta es la última."}
+          </span>
+        </p>
+      )}
+      {hecha && f.emision && (
+        <p className="hecha" role="status">
+          <CircleCheck size={20} aria-hidden />
+          <span>
+            <b>Factura {f.datos.numero} hecha.</b> Está en Ingresos, {t.nombre}.
+            Descarga el PDF y envíaselo a tu cliente.
           </span>
         </p>
       )}
@@ -93,15 +115,53 @@ export default async function PaginaFactura({
               <p role="status">Sacando los datos. Son unos segundos…</p>
               <span className="imprimiendo" aria-hidden />
             </div>
-          ) : cerrado ? (
-            <Ficha d={f.datos} guardada />
+          ) : cerrado || f.emision ? (
+            <div className="solo-leer">
+              <Ficha d={f.datos} guardada />
+              {rectificada && (
+                <p>
+                  Rectifica la{" "}
+                  <Link href={`/factura/${rectificada.id}`}>
+                    factura {rectificada.numero}
+                  </Link>
+                  . Motivo: {rectificada.motivo}.
+                </p>
+              )}
+              <p className="nota">
+                {t.enviado
+                  ? "Su trimestre está enviado a Hacienda: solo se puede consultar."
+                  : cerrado
+                    ? "Su trimestre está finalizado: para corregirla, reábrelo."
+                    : "La has hecho aquí: no se cambia ni se borra. Si tiene un error, rectifícala."}
+              </p>
+              <div className="fila-botones">
+                {f.archivo && (
+                  <a
+                    className="boton azul"
+                    href={`/api/facturas/${f.id}/documento`}
+                    download={f.archivoNombre ?? ""}
+                  >
+                    <Download size={18} aria-hidden /> Descargar
+                  </a>
+                )}
+                {f.datos.tipo === "emitida" && (
+                  <Link
+                    className="boton suave"
+                    href={`/facturar?rectifica=${f.id}`}
+                  >
+                    <FilePenLine size={18} aria-hidden /> Rectificar
+                  </Link>
+                )}
+              </div>
+            </div>
           ) : (
             <Revision
               key={`${f.id}-${f.estado}`}
               factura={f}
               inicial={f.datos}
-              trimestres={abiertos}
-              trimestreId={t.id}
+              trimestres={trimestres}
+              trimestreId={base.id}
+              perfil={esPremium() ? perfil() : null}
               nifNegocio={negocio.nif}
               contactos={contactos()}
               siguiente={otras[0]?.id ?? null}

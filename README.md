@@ -8,11 +8,24 @@ Escanea o sube tus facturas y el Excel de IVA del trimestre se rellena solo. Par
 2. **Se lee sola**: nombre, NIF, número, fecha, base imponible, IVA y si es un ingreso o un gasto. **Gratis, en tu propio servidor**, o con IA si pones una clave.
 3. **¿Está bien?** Ves los datos junto a la factura y pulsas «Sí, guardar». Nada entra en el Excel sin tu confirmación.
 
-En **Registro** está todo lo guardado: el IVA cobrado menos el pagado, el Excel (IVA repercutido, IVA soportado y resumen) y la carpeta con las facturas originales, que puedes descargar cuando quieras. Al acabar, **finalizas el trimestre** con su nombre y empiezas el siguiente en blanco.
+En **Registro** está todo lo guardado: el IVA cobrado menos el pagado, el Excel (IVA repercutido, IVA soportado y resumen) y la carpeta con las facturas originales, que puedes descargar cuando quieras. Al acabar, **finalizas el trimestre** y, cuando lo presentas en Hacienda, lo marcas como **enviado**: desde ese momento solo se puede consultar y descargar. Los años se eligen en un desplegable.
 
 ![Registro del trimestre](docs/registro.png)
 
 También se pueden añadir facturas a mano, corregirlas, reabrir un trimestre, y hay avisos si algo no cuadra: NIF incorrecto, suma que no coincide, factura duplicada o fecha de otro trimestre.
+
+## Hacer facturas
+
+En **Facturar** eliges un cliente guardado (o lo das de alta), escribes qué has hecho y ves la factura en papel mientras la rellenas. El número va solo, correlativo y sin saltos, y la fecha nunca es anterior a la de la última. Una factura hecha no se cambia ni se borra: se rectifica.
+
+## Dos planes
+
+- **Básico**: leer facturas, registro, Excel, carpeta del trimestre y hacer facturas.
+- **Premium**: además, según tu epígrafe del IAE, prepara los modelos **303, 130, 111 y 115** casilla a casilla, avisa de los gastos que Hacienda podría rechazar y saca las sumas y saldos del año.
+
+![Impuestos](docs/impuestos.png)
+
+El plan se cambia en Ajustes, o lo fija quien instala con `PLAN=basico` o `PLAN=premium`. Todavía no hay cobro de suscripciones.
 
 ## Instalar para un negocio
 
@@ -32,7 +45,7 @@ npm ci
 npm run dev
 ```
 
-Abre <http://localhost:3000>, crea una contraseña y pulsa **Ver un ejemplo**: carga un negocio ficticio con tres trimestres y cuatro facturas por comprobar. **Empezar con mi negocio** lo borra todo. También puedes subir las facturas de [`ejemplos/`](ejemplos).
+Abre <http://localhost:3000>, crea una contraseña y pulsa **Ver un ejemplo**: carga un negocio ficticio con tres trimestres y cinco facturas por comprobar. **Empezar con mi negocio** lo borra todo. También puedes subir las facturas de [`ejemplos/`](ejemplos).
 
 ## Las dos formas de leer
 
@@ -56,14 +69,15 @@ La gratuita usa PDF.js y Tesseract, y solo da por buenos los importes que cuadra
 
 Next.js, React y SQLite, en un solo proceso.
 
-- `src/domain`: reglas de IVA, NIF, trimestres y comprobaciones. Aquí está también la lectura sin IA (`texto-factura.ts`).
+- `src/domain`: reglas de IVA, IRPF, modelos, gastos, facturación, NIF y trimestres. Aquí está también la lectura sin IA (`texto-factura.ts`).
 - `src/server`: base de datos, lectura (gratuita y con IA), Excel, carpeta del trimestre y copias.
 - `src/app`, `src/components`: pantallas y API.
 
 ## Límites
 
-- El resultado es repercutido menos soportado. No rellena las casillas del modelo 303 ni lo presenta, y no calcula prorrata, operaciones intracomunitarias ni inversión del sujeto pasivo.
-- No decide si un gasto es deducible: puedes indicar qué parte lo es.
+- Prepara los modelos; no los presenta ni sustituye a un asesor fiscal. No calcula prorrata, recargo de equivalencia, módulos ni el modelo 349.
+- Las compras de más de 300 € se reparten por años a mano: la aplicación avisa, pero no lleva las amortizaciones.
+- **Verifactu**: las facturas que hace todavía no cumplen el Real Decreto 1007/2023 (registro encadenado, código QR y declaración responsable del fabricante). Hay que resolverlo antes de comercializar esa parte.
 - Una factura por archivo. Si tiene varias páginas, súbela en PDF.
 
 © ANAX. Todos los derechos reservados. Ver [LICENSE](LICENSE).

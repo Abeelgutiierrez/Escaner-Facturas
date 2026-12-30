@@ -1141,7 +1141,7 @@ form {
   font-size: 14px;
   font-weight: 400;
 }
-input:not([type="radio"]),
+input:not([type="radio"], [type="checkbox"]),
 select {
   width: 100%;
   min-width: 0;
@@ -1525,6 +1525,11 @@ input[aria-invalid="true"] {
   gap: 12px;
   padding: 7px 0;
 }
+.revision,
+.ficha,
+.facturar > * {
+  grid-template-columns: minmax(0, 1fr);
+}
 .ficha div + div {
   border-top: 1px dashed #a5afc1;
 }
@@ -1642,6 +1647,736 @@ input[aria-invalid="true"] {
   justify-self: start;
 }
 
+/* ── Años: se despliegan desde la franja */
+.anios {
+  position: relative;
+  margin-left: auto;
+}
+.franja-titulo:has(.anios) {
+  justify-content: flex-start;
+  gap: 10px 28px;
+}
+.franja:has(.anios) {
+  overflow: visible;
+}
+.anios summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 4px 14px 4px 18px;
+  border: 2px solid #5b5f69;
+  border-radius: 10px;
+  font: 600 22px/1 var(--titulares);
+  letter-spacing: -0.04em;
+  list-style: none;
+  cursor: pointer;
+}
+.anios summary::-webkit-details-marker,
+.impreso summary::-webkit-details-marker {
+  display: none;
+}
+.anios summary:hover {
+  border-color: #fff;
+}
+.anios[open] summary {
+  border-color: var(--x);
+}
+.anios[open] summary svg,
+.impreso[open] summary > svg {
+  transform: rotate(180deg);
+}
+.anios > div {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
+  width: min(330px, calc(100vw - 32px));
+  background: var(--hoja);
+  color: var(--tinta);
+  box-shadow: 0 0 0 3px var(--negro);
+}
+.anios ul {
+  max-height: 340px;
+  overflow-y: auto;
+}
+.anios li a {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 12px 18px;
+  border-bottom: 1px dashed #a5afc1;
+  color: inherit;
+  text-decoration: none;
+}
+.anios li a:hover {
+  background: var(--papel);
+}
+.anios li a[aria-current] {
+  background: var(--x-suave);
+}
+.anios li b {
+  font: 600 21px/1.2 var(--titulares);
+  letter-spacing: -0.04em;
+}
+.anios li small {
+  grid-column: 1 / -1;
+  color: var(--grafito);
+  font-size: 15px;
+}
+/* Cuatro matrices diminutas: rellena la enviada, a medias la finalizada. */
+.cuatro {
+  display: flex;
+  gap: 4px;
+}
+.cuatro i {
+  width: 13px;
+  height: 19px;
+  border: 2px solid var(--tinta);
+}
+.cuatro .falta {
+  border: 2px dashed var(--borde);
+}
+.cuatro .finalizado {
+  background: linear-gradient(#0000 50%, var(--tinta) 0);
+}
+.cuatro .enviado {
+  border-color: var(--x-texto);
+  background: var(--x-texto);
+}
+.anios button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  color: var(--x-texto);
+  font-weight: 600;
+}
+.anios button:hover {
+  background: var(--papel);
+}
+.anios :is(a, button):focus-visible {
+  outline-offset: -4px;
+}
+.talonario b em {
+  margin-left: 8px;
+  color: var(--x-texto);
+  font-size: 14px;
+  font-style: normal;
+}
+.talonario a[aria-current] em {
+  color: var(--tinta);
+}
+.talonario button {
+  flex: none;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  min-width: 158px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 2px dashed #5b5f69;
+  border-bottom: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+}
+.talonario button:hover {
+  border-color: #fff;
+}
+.talonario button span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--claro);
+  font: inherit;
+  letter-spacing: 0;
+}
+.talonario button:focus-visible {
+  outline-offset: -5px;
+}
+.casilla-si {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.casilla-si input {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: var(--x-texto);
+}
+.casilla-si small {
+  display: block;
+  color: var(--grafito);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+/* ── Facturar: se escribe a un lado y el papel se rellena al otro */
+.facturar > form {
+  gap: 24px;
+}
+.facturar .tres-campos {
+  grid-template-columns: 1fr 1.3fr 1fr;
+}
+.impreso summary > svg {
+  grid-column: 4;
+}
+.impreso .cinta {
+  flex-wrap: nowrap;
+}
+.facturar legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font: 600 19px/1.25 var(--titulares);
+  letter-spacing: -0.02em;
+}
+.clientes {
+  display: grid;
+  gap: 10px;
+}
+.cliente-elegido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 8px 10px 16px;
+  background: var(--x-suave);
+}
+.cliente-elegido b,
+.cliente-elegido small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.cliente-elegido small {
+  color: var(--grafito);
+  font-size: 15px;
+}
+.buscador {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 54px;
+  gap: 10px;
+}
+.buscador > svg {
+  position: absolute;
+  left: 14px;
+  top: 16px;
+  color: var(--grafito);
+}
+.buscador input {
+  min-height: 50px;
+  padding-left: 42px;
+}
+.tecla-mas {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tinta);
+  color: #fff;
+  box-shadow: 0 4px 0 #4a4e59;
+}
+.tecla-mas:hover {
+  background: #2a2c33;
+}
+.tecla-mas:active {
+  box-shadow: 0 1px 0 #4a4e59;
+  transform: translateY(3px);
+}
+.buscador ul {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 4;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 2px solid var(--tinta);
+  background: var(--hoja);
+}
+.buscador li {
+  padding: 10px 16px;
+  cursor: pointer;
+}
+.buscador li + li {
+  border-top: 1px dashed #a5afc1;
+}
+.buscador li[aria-selected="true"] {
+  background: var(--x-suave);
+}
+.buscador li[aria-disabled] {
+  cursor: default;
+}
+.buscador li b,
+.buscador li small {
+  display: block;
+}
+.buscador li small {
+  color: var(--grafito);
+  font-size: 15px;
+}
+.conceptos {
+  display: grid;
+  gap: 16px;
+}
+.conceptos .enlace {
+  justify-self: start;
+}
+.concepto {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr 1.2fr;
+  gap: 10px;
+}
+.concepto > input {
+  grid-column: 1 / -1;
+}
+.concepto:has(.icono-boton) {
+  grid-template-columns: 1fr 1.5fr 1.2fr 40px;
+}
+.concepto .icono-boton {
+  align-self: end;
+  width: 40px;
+}
+.concepto + .concepto {
+  padding-top: 16px;
+  border-top: 1px dashed #a5afc1;
+}
+.concepto .campo {
+  font-size: 15px;
+}
+input:read-only:not([type="checkbox"]) {
+  border-style: dashed;
+  background: #f4f6fb;
+}
+.importe-grande {
+  margin-left: auto;
+  font: 700 26px/1 var(--titulares);
+  letter-spacing: -0.05em;
+}
+.dos-campos.iguales {
+  grid-template-columns: 1fr 1fr;
+}
+.mesa > .factura-papel {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 26px;
+  padding: 34px 34px 30px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.factura-papel header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.factura-papel h2 {
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+.factura-papel header p {
+  margin-left: auto;
+  text-align: right;
+}
+.factura-papel p b,
+.factura-papel p small {
+  display: block;
+}
+.partes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+.factura-papel small,
+.factura-papel th {
+  color: var(--grafito);
+  font-size: 14px;
+  font-weight: 400;
+}
+.factura-papel td small {
+  display: block;
+}
+.factura-papel table {
+  width: 100%;
+  border-collapse: collapse;
+  border-block: 3px solid var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+.factura-papel :is(th, td) {
+  padding: 9px 0 9px 14px;
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.factura-papel :is(th, td):first-child {
+  width: 100%;
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+.factura-papel tbody tr {
+  border-top: 1px solid var(--hilo);
+}
+.factura-papel dl {
+  display: grid;
+  gap: 5px;
+  justify-self: end;
+  width: min(340px, 100%);
+}
+.factura-papel dl div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.factura-papel .suma {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.factura-papel .suma dd {
+  font: 700 25px/1.2 var(--titulares);
+  letter-spacing: -0.05em;
+}
+.factura-papel footer {
+  display: grid;
+  gap: 6px;
+  min-height: 24px;
+}
+.hueco {
+  color: #6f747f;
+}
+.solo-leer {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 26px;
+}
+
+/* ── Gasto dudoso: cada respuesta es una tecla */
+.opciones {
+  display: grid;
+  gap: 14px;
+}
+.opciones button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 13px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #f1f4fa;
+  box-shadow: 0 4px 0 #b3bccd;
+  text-align: left;
+}
+.opciones li:first-child button {
+  background: var(--tinta);
+  color: #fff;
+  box-shadow: 0 4px 0 #4a4e59;
+}
+.opciones button:active {
+  box-shadow: 0 1px 0 #b3bccd;
+  transform: translateY(3px);
+}
+.opciones button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.opciones small {
+  color: var(--grafito);
+  font-size: 15px;
+}
+.opciones li:first-child small {
+  color: var(--claro);
+}
+.fuentes {
+  font-size: 15px;
+}
+
+/* ── Impuestos: los impresos de Hacienda, con sus casillas */
+.impreso {
+  background: var(--hoja);
+  border-left: 12px solid var(--x);
+}
+.impreso.no-toca {
+  border-left-color: var(--hilo);
+}
+.impreso summary {
+  display: grid;
+  grid-template-columns: 116px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 22px;
+  min-height: 88px;
+  padding: 12px 22px;
+  list-style: none;
+  cursor: pointer;
+}
+.impreso summary:hover .que b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.modelo {
+  font: 700 40px/1 var(--titulares);
+  letter-spacing: -0.07em;
+}
+.modelo small {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--grafito);
+  font:
+    400 14px/1.2 var(--fuente-texto),
+    sans-serif;
+  letter-spacing: 0;
+}
+.no-toca .modelo {
+  color: var(--grafito);
+}
+.que b {
+  font-size: 18px;
+}
+.que small {
+  display: block;
+  color: var(--grafito);
+  font-size: 15px;
+}
+.cuanto {
+  font: 700 25px/1 var(--titulares);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.impreso-dentro {
+  display: grid;
+  gap: 26px;
+  padding: 6px 22px 26px;
+}
+h3 {
+  margin: 0;
+  font: 600 17px/1.3 var(--titulares);
+  letter-spacing: -0.03em;
+}
+.impreso h3 {
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--tinta);
+}
+.impreso .fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 7px 0;
+  border-bottom: 1px dashed #a5afc1;
+}
+.impreso .suma {
+  font-weight: 600;
+}
+.casillas {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+.casilla {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  align-items: stretch;
+  min-width: 172px;
+  min-height: 40px;
+  padding: 0;
+  border: 1.5px solid var(--borde);
+  background: var(--hoja);
+  font-variant-numeric: tabular-nums;
+}
+.casilla i {
+  display: grid;
+  place-items: center;
+  background: var(--x-suave);
+  color: #0c3484;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+}
+.casilla > span:not(.oculto) {
+  align-self: center;
+  padding: 0 12px;
+  text-align: right;
+}
+.casilla.tipo {
+  min-width: 112px;
+  border-style: dashed;
+}
+button.casilla:hover {
+  border-color: var(--x-texto);
+}
+.suma .casilla {
+  border-color: var(--tinta);
+  border-width: 2px;
+}
+.suma .casilla i {
+  background: var(--tinta);
+  color: #fff;
+}
+.saldos > div {
+  overflow-x: auto;
+}
+.saldos table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.saldos :is(th, td) {
+  padding: 10px 14px;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+.saldos :is(th, td):first-child {
+  padding-left: 24px;
+  text-align: left;
+  white-space: normal;
+}
+.saldos :is(th, td):last-child {
+  padding-right: 24px;
+  font-weight: 600;
+}
+.saldos thead :is(th, td) {
+  padding-top: 16px;
+  color: var(--grafito);
+}
+.saldos .grupo th {
+  padding-top: 20px;
+  border-bottom: 3px solid var(--tinta);
+  font: 600 17px/1.3 var(--titulares);
+  letter-spacing: -0.03em;
+}
+.saldos tbody tr + tr > * {
+  border-top: 1px dashed #a5afc1;
+}
+.saldos .suma-fila > * {
+  font-weight: 600;
+}
+.saldos .resultado > * {
+  background: var(--tinta);
+  color: #fff;
+  font-weight: 600;
+}
+.saldos .aparte > * {
+  color: var(--grafito);
+}
+.franja .grande {
+  max-width: 22em;
+  margin: 22px 0 28px;
+  font: 600 clamp(24px, 3.6vw, 42px) / 1.2 var(--titulares);
+  letter-spacing: -0.05em;
+}
+.franja .boton.suave,
+.franja .boton.azul {
+  --canto: #5b8bea;
+}
+.de-premium li {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 3fr;
+  gap: 4px 24px;
+  padding: 18px 4px;
+}
+.de-premium b {
+  font: 600 19px/1.4 var(--titulares);
+  letter-spacing: -0.03em;
+}
+
+/* ── Plan y actividad */
+.planes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  width: 100%;
+  padding-bottom: 12px;
+}
+.plan {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 12px;
+  justify-items: start;
+  padding: 20px 20px 18px;
+}
+.plan h3 {
+  font-size: 24px;
+}
+.plan ul {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+.plan li {
+  display: flex;
+  gap: 8px;
+  line-height: 1.35;
+}
+.plan li svg {
+  margin-top: 2px;
+  color: var(--x-texto);
+}
+.plan .sello {
+  margin: 10px 0 8px;
+}
+.epigrafe {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: var(--hoja);
+}
+.epigrafe > b,
+.epigrafes b {
+  font: 700 23px/1.1 var(--titulares);
+  letter-spacing: -0.05em;
+}
+.epigrafe > span {
+  flex: 1;
+}
+.epigrafe small,
+.epigrafes small {
+  display: block;
+  color: var(--grafito);
+  font-size: 15px;
+}
+.epigrafes legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.epigrafes button {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  border-bottom: 1px dashed #a5afc1;
+  background: var(--hoja);
+  text-align: left;
+}
+.epigrafes button:hover,
+.epigrafes button[aria-pressed="true"] {
+  background: var(--x-suave);
+}
+.epigrafes b {
+  font-size: 18px;
+  line-height: 1.35;
+}
+
 /* ── Móvil */
 @media (max-width: 1080px) {
   .maquina {
@@ -1679,7 +2414,8 @@ input[aria-invalid="true"] {
   .ficha .sello {
     display: none;
   }
-  .marca span {
+  .marca span,
+  .barra-acciones .boton svg {
     display: none;
   }
 }
@@ -1891,6 +2627,121 @@ input[aria-invalid="true"] {
     padding: 4px 7px 5px;
     border-width: 2px;
     font-size: 11px;
+  }
+}
+
+@media (max-width: 760px) {
+  /* La navegación, en su propia fila: cuatro sitios a la misma distancia. */
+  .barra .ancho {
+    flex-wrap: wrap;
+    padding-top: 8px;
+  }
+  .barra nav {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    margin: 0 -9px;
+  }
+  .barra .marca {
+    min-height: 36px;
+  }
+  .barra nav .engranaje {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+  }
+  .barra {
+    position: relative;
+  }
+  .talonario button {
+    min-width: 128px;
+  }
+  .facturar .barra-acciones .boton:first-child {
+    flex: 0 1 auto;
+  }
+  .importe-grande {
+    font-size: 20px;
+  }
+  .mesa > .factura-papel {
+    position: relative;
+    top: 0;
+    padding: 24px 18px;
+  }
+  .dos-campos.iguales {
+    grid-template-columns: 1fr;
+  }
+  .facturar .tres-campos {
+    grid-template-columns: 1fr 1fr;
+  }
+  .impreso summary {
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 12px 14px;
+  }
+  .impreso .modelo {
+    font-size: 29px;
+  }
+  .impreso .cuanto {
+    grid-column: 2;
+    font-size: 21px;
+  }
+  .impreso summary > svg {
+    grid-area: 1 / 3;
+  }
+  .impreso-dentro {
+    padding: 4px 14px 22px;
+  }
+  .impreso .fila {
+    flex-wrap: wrap;
+  }
+  .casillas {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .casilla {
+    grid-template-columns: 34px 1fr;
+    min-width: 138px;
+  }
+  .casilla > span:not(.oculto) {
+    padding: 0 8px;
+  }
+  .casilla.tipo {
+    display: none;
+  }
+  .saldos :is(th, td) {
+    padding-inline: 10px;
+  }
+  /* El total del año no se va de la vista al desplazar los trimestres. */
+  .saldos tr:not(.grupo) > :last-child {
+    position: sticky;
+    right: 0;
+    padding-right: 16px;
+    background: var(--hoja);
+  }
+  .saldos .resultado:not(.grupo) > :last-child {
+    background: var(--tinta);
+  }
+  .saldos :is(th, td):first-child {
+    padding-left: 16px;
+    min-width: 150px;
+  }
+  .planes,
+  .de-premium li {
+    grid-template-columns: 1fr;
+  }
+  .epigrafe {
+    flex-wrap: wrap;
+  }
+}
+
+/* En un móvil bajo, los datos se ven enteros encima de los botones. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .ficha div {
+    padding: 3px 0;
+  }
+  .ancho.pagina:has(.ficha) {
+    gap: 12px;
+    padding-top: 10px;
   }
 }
 

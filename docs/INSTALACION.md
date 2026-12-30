@@ -43,6 +43,7 @@ Todas son opcionales.
 | `ANTHROPIC_API_KEY` | Leer las facturas con IA. Sin ella se leen gratis en el servidor                                   |
 | `ANTHROPIC_MODEL`   | Modelo de la IA. Por defecto `claude-opus-5-6`                                                     |
 | `LECTOR=local`      | Lectura gratuita aunque haya clave                                                                 |
+| `PLAN`              | `basico` o `premium`: fija el plan. Sin ella se elige en Ajustes                                   |
 | `SESSION_SECRET`    | Firma de las sesiones. Si falta, se crea una y se guarda con los datos                             |
 | `DATA_DIR`          | Carpeta de datos. En Docker ya es `/app/data`                                                      |
 

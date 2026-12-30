@@ -8,6 +8,7 @@ import {
 } from "@/domain/dinero";
 import {
   cambiarTipo,
+  CAMPOS_NUEVOS,
   comprobar,
   datosVacios,
   type Datos,
@@ -127,6 +128,7 @@ const buena: Datos = {
   retencion: 0,
   total: 12100,
   deducible: 100,
+  ...CAMPOS_NUEVOS,
 };
 const campos = (d: Datos) => {
   const c = comprobar(d, ctx);
@@ -153,7 +155,17 @@ describe("comprobaciones", () => {
         .avisos,
     ).toEqual(["lineas"]));
   test("fuera de trimestre, NIF propio, NIF mal, NIF extranjero, fecha imposible", () => {
-    expect(campos({ ...buena, fecha: "2026-04-01" }).avisos).toEqual(["fecha"]);
+    // Un gasto atrasado entra; uno posterior, o una emitida de otra fecha, no.
+    expect(campos({ ...buena, fecha: "2025-11-03" })).toEqual({
+      errores: [],
+      avisos: ["fecha"],
+    });
+    expect(campos({ ...buena, fecha: "2026-04-01" }).errores).toEqual([
+      "fecha",
+    ]);
+    expect(
+      campos({ ...buena, tipo: "emitida", fecha: "2025-11-03" }).errores,
+    ).toEqual(["fecha"]);
     expect(campos({ ...buena, nif: "12345678Z" }).avisos).toEqual(["nif"]);
     expect(campos({ ...buena, nif: "B12345675" }).avisos).toEqual(["nif"]);
     expect(
@@ -202,6 +214,7 @@ const factura = (
   mime: null,
   creada: "",
   importada: "",
+  emision: null,
 });
 describe("libro", () => {
   const lista = [

@@ -7,6 +7,8 @@ export type Trimestre = Periodo & {
   creado: string;
   cerrado: string | null;
   carpeta: string | null;
+  /** Cuándo se marcó como presentado en Hacienda. Desde entonces no se puede tocar. */
+  enviado: string | null;
 };
 
 const ORDINAL = ["Primer", "Segundo", "Tercer", "Cuarto"];
@@ -28,6 +30,15 @@ export const contiene = (periodo: Periodo, fecha: string) => {
   const { desde, hasta } = limites(periodo);
   return fecha >= desde && fecha <= hasta;
 };
+/** Artículo 99.Tres de la Ley del IVA: el derecho a deducir dura cuatro años. */
+export const caducada = (fecha: string, p: Periodo) =>
+  `${Number(fecha.slice(0, 4)) + 4}${fecha.slice(4)}` < limites(p).hasta;
+export const comparar = (a: Periodo, b: Periodo) =>
+  a.anio - b.anio || a.numero - b.numero;
+export const periodoDe = (fecha: string): Periodo => ({
+  anio: Number(fecha.slice(0, 4)),
+  numero: Math.ceil(Number(fecha.slice(5, 7)) / 3) as NumeroTrimestre,
+});
 export const siguiente = ({ anio, numero }: Periodo): Periodo =>
   numero === 4
     ? { anio: anio + 1, numero: 1 }
@@ -72,6 +83,62 @@ export function cuenta303(p: Periodo, hoy: string) {
   if (cierra > 0) return `Quedan ${texto(cierra)} de plazo`;
   return cierra === 0 ? "Hoy termina el plazo" : "El plazo ya ha terminado";
 }
+/** Último día del plazo ordinario de ese trimestre. */
+export function finDePlazo(p: Periodo) {
+  const s = siguiente(p);
+  return `${s.anio}-${String((s.numero - 1) * 3 + 1).padStart(2, "0")}-${p.numero === 4 ? 30 : 20}`;
+}
+
+/**
+ * El trimestre que se está haciendo: mientras dura el plazo para presentar el
+ * anterior, ese; después, el de hoy. Si no está abierto, el más cercano.
+ */
+export function enCurso<T extends Periodo>(
+  abiertos: T[],
+  hoy: string,
+): T | undefined {
+  const orden = abiertos.toSorted(comparar);
+  const empezados = orden.filter((t) => limites(t).desde <= hoy);
+  return (
+    empezados.find((t) => limites(t).hasta < hoy && hoy <= finDePlazo(t)) ??
+    empezados.at(-1) ??
+    orden[0]
+  );
+}
+
+export type Destino<T> = {
+  periodo: Periodo;
+  /** Nulo si ese trimestre aún no existe: se crea al guardar. */
+  trimestre: T | null;
+  /** Por qué no se puede guardar ahí. */
+  bloqueo: string | null;
+};
+/**
+ * Dónde va una factura. Las emitidas, en el trimestre de su fecha. Las
+ * recibidas, en el que se está haciendo, salvo que sean de uno posterior.
+ */
+export function destinoDe<T extends Trimestre>(
+  d: { tipo: "emitida" | "recibida"; fecha: string },
+  actual: T,
+  todos: T[],
+): Destino<T> {
+  if (
+    !fechaReal(d.fecha) ||
+    contiene(actual, d.fecha) ||
+    (d.tipo === "recibida" && d.fecha < limites(actual).desde)
+  )
+    return { periodo: actual, trimestre: actual, bloqueo: bloqueoDe(actual) };
+  const periodo = periodoDe(d.fecha);
+  const t = todos.find((x) => comparar(x, periodo) === 0) ?? null;
+  return { periodo, trimestre: t, bloqueo: t && bloqueoDe(t) };
+}
+export const bloqueoDe = (t: Trimestre) =>
+  t.enviado
+    ? `El ${codigo(t)} ya está enviado a Hacienda y no se puede tocar. Si falta esta factura, hay que presentar una declaración rectificativa.`
+    : t.estado === "cerrado"
+      ? `El ${codigo(t)} está finalizado. Reábrelo para guardar esta factura.`
+      : null;
+
 /** La fecha de hoy en Madrid, en AAAA-MM-DD. */
 export const hoyEnMadrid = (ahora = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(ahora);

@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { NumeroTrimestre } from "@/domain/trimestre";
-import { finalizarTrimestre } from "./carpeta";
+import { PERFIL_VACIO } from "@/domain/actividad";
+import { enviarTrimestre, finalizarTrimestre } from "./carpeta";
 import {
   ajuste,
   db,
@@ -16,12 +17,28 @@ import { interpretar, type Respuesta } from "./lector";
 import { crearTrimestre, listarTrimestres } from "./trimestres";
 
 /**
- * Negocio de ejemplo para enseñar la aplicación con datos: tres trimestres de
+ * Negocio de ejemplo para enseñar la aplicación con datos, en el plan Premium: tres trimestres de
  * una diseñadora ficticia. Las facturas ya importadas llevan sus datos; las que
  * quedan por revisar se leen de verdad.
  */
 const CARPETA = () => path.join(process.cwd(), "ejemplos");
 const NEGOCIO = { nombre: "Marina Soler Vidal", nif: "12345678Z" };
+const AJUSTES = {
+  ejemplo: "1",
+  negocio_nombre: NEGOCIO.nombre,
+  negocio_nif: NEGOCIO.nif,
+  negocio_domicilio: "Carrer de la Font 12, 08221 Terrassa",
+  negocio_pago: "Transferencia a ES00 0000 0000 0000 0000 0000",
+  plan: "premium",
+  perfil: JSON.stringify({
+    ...PERFIL_VACIO,
+    iae: "2-322",
+    iaeNombre: "Técnicos en Artes Gráficas",
+    actividad: "Diseñadora gráfica",
+    alta: "2026-04-01",
+    rendimientoAnterior: 0,
+  }),
+};
 type Ejemplo = {
   archivo: string;
   periodo: string;
@@ -39,9 +56,8 @@ export function cargarEjemplo() {
       fs.readFileSync(path.join(CARPETA(), "datos.json"), "utf8"),
     ) as Ejemplo[]
   ).filter((e) => e.archivo.startsWith("negocio/"));
-  guardarAjuste("ejemplo", "1");
-  guardarAjuste("negocio_nombre", NEGOCIO.nombre);
-  guardarAjuste("negocio_nif", NEGOCIO.nif);
+  for (const [clave, valor] of Object.entries(AJUSTES))
+    guardarAjuste(clave, valor);
   try {
     const periodos = [...new Set(lista.map((e) => e.periodo))];
     let ultimo = 0;
@@ -60,6 +76,8 @@ export function cargarEjemplo() {
         importarFactura(id, { datos, trimestreId: t.id });
       }
       if (i < periodos.length - 1) finalizarTrimestre(t.id, t.nombre);
+      // El primero, además, ya está presentado.
+      if (!i) enviarTrimestre(t.id);
       ultimo = t.id;
     });
     return { trimestreId: ultimo };
@@ -79,8 +97,11 @@ export function borrarEjemplo() {
   const carpetas = listarTrimestres().flatMap((t) => t.carpeta ?? []);
   db().transaction(() => {
     db().exec(
-      "DELETE FROM facturas; DELETE FROM trimestres; DELETE FROM ajustes WHERE clave IN ('ejemplo', 'negocio_nombre', 'negocio_nif')",
+      "DELETE FROM facturas; DELETE FROM trimestres; DELETE FROM clientes",
     );
+    // Va al final: mientras existe «ejemplo», los disparadores dejan borrar lo enviado.
+    for (const clave of Object.keys(AJUSTES))
+      db().prepare("DELETE FROM ajustes WHERE clave = ?").run(clave);
   })();
   for (const { archivo } of archivos)
     fs.rmSync(rutaDocumento(archivo), { force: true });

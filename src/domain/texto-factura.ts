@@ -33,6 +33,10 @@ export type TextoLeido = {
   recargo: number | null;
   retencion: number | null;
   total: number | null;
+  /** Los importes no están en euros. */
+  otra_moneda: boolean;
+  /** Todo el texto, sin tildes y en minúsculas. */
+  texto: string;
   dudas: Campo[];
 };
 export type Conocido = { nombre: string; nif: string };
@@ -83,13 +87,13 @@ export function agrupar(palabras: Trozo[]): Trozo[][] {
 /* ── NIF y nombres ──────────────────────────────────────────────────────── */
 
 const ES_CLIENTE =
-  /\b(cliente|facturar a|facturado a|destinatario|receptor|comprador|datos de facturacion|titular)\b/;
+  /\b(cliente|facturar a|facturado a|destinatario|receptor|comprador|datos de facturacion|titular|bill(?:ed)? to|customer)\b/;
 const ES_DIRECCION =
   /^(c\/|c\.|calle|carrer|av\.?|avda|avenida|avinguda|pza|plaza|placa|paseo|passeig|pg\.?|rambla|ronda|ctra|carretera|cami|camino|pol\.?|poligono|travesia|via|urb|apdo|apartado|local|edificio|nave)[\s.]|\b\d{5}\b|@|www\.|https?:|\b(tel|tfno|telefono|movil|fax|email|e-mail|iban|web)\b/;
 const NO_ES_NOMBRE =
-  /^(n[ºo°.]+(\s|$)|(factura|ticket|fecha|numero|num|nif|cif|dni|vat|cliente|proveedor|emisor|receptor|datos|concepto|descripcion|direccion|total|subtotal|base|iva|importe|cantidad|pagina|vencimiento|forma de pago|facturar|facturado|destinatario|gracias|espana|periodo|contrato|referencia|pedido|albaran)\b)/;
+  /^(n[ºo°.]+(\s|$)|(factura|ticket|fecha|numero|num|nif|cif|dni|vat|cliente|proveedor|emisor|receptor|datos|concepto|descripcion|direccion|total|subtotal|base|iva|importe|cantidad|pagina|vencimiento|forma de pago|facturar|facturado|destinatario|gracias|espana|periodo|contrato|referencia|pedido|albaran|invoice|bill|date|customer|description|amount|qty)\b)/;
 const SOCIEDAD =
-  /\b(s\.?\s?l\.?\s?u?\.?|s\.?\s?a\.?\s?u?\.?|s\.?\s?c\.?\s?p?\.?|s\.?\s?coop\.?|c\.?\s?b\.?|s\.?\s?l\.?\s?l\.?|slp|sociedad|cooperativa|asociacion|fundacion)$/;
+  /\b(s\.?\s?l\.?\s?u?\.?|s\.?\s?a\.?\s?u?\.?|s\.?\s?c\.?\s?p?\.?|s\.?\s?coop\.?|c\.?\s?b\.?|s\.?\s?l\.?\s?l\.?|slp|sociedad|cooperativa|asociacion|fundacion|ltd\.?|limited|inc\.?|llc|pbc|gmbh|b\.?v\.?|s\.?a\.?r\.?l\.?|sas|srl)$/;
 
 const SOLO_FORMA = /^S\.?\s?(L|A|C|L\.?\s?U|A\.?\s?U|C\.?\s?P|L\.?\s?P)\.?$/;
 
@@ -124,6 +128,15 @@ function buscarNifs(renglones: Trozo[][]): NifLeido[] {
     for (const m of t.texto.matchAll(patron)) {
       const nif = arreglarNif(m[1]);
       if (nif && !vistos.has(nif))
+        vistos.set(nif, { nif, t, delante: t.texto.slice(0, m.index) });
+    }
+  // NIF-IVA de otro país: «VAT number: IE6388047V».
+  const extranjero =
+    /(?:vat|tva|ust|btw|p\. ?iva|partita iva|nif|tax id|tax)[^A-Z0-9]*(?:n[uú]mber|number|no\.?|id|nr\.?|reg\.?|registration)?[\s:.#-]*((?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK|GB|XI|CHE|EU|US)[\s-]?[A-Z0-9][A-Z0-9 .-]{5,13}[A-Z0-9])/gi;
+  for (const t of renglones.flat())
+    for (const m of t.texto.matchAll(extranjero)) {
+      const nif = normalizarNif(m[1]);
+      if (/\d{4}|\d.*\d.*\d.*\d/.test(nif) && !vistos.has(nif))
         vistos.set(nif, { nif, t, delante: t.texto.slice(0, m.index) });
     }
   return [...vistos.values()];
@@ -230,18 +243,18 @@ function nombreJunto(n: NifLeido, trozos: Trozo[], usados: Set<Trozo>) {
 /* ── Fechas y número ────────────────────────────────────────────────────── */
 
 const MESES = [
-  ["ene", "gen"],
+  ["ene", "gen", "jan"],
   ["feb"],
   ["mar"],
-  ["abr"],
+  ["abr", "apr"],
   ["may", "mai"],
   ["jun"],
   ["jul"],
-  ["ago"],
+  ["ago", "aug"],
   ["sep", "set"],
   ["oct"],
   ["nov"],
-  ["dic", "des"],
+  ["dic", "des", "dec"],
 ];
 /** Primera fecha del texto, en AAAA-MM-DD. */
 export function leerFecha(texto: string): string | null {
@@ -267,6 +280,12 @@ export function leerFecha(texto: string): string | null {
   if (m) {
     const mes = MESES.findIndex((v) => v.some((x) => m![2].startsWith(x)));
     if (mes >= 0) return montar(m[3], mes + 1, m[1]);
+  }
+  // En inglés, el mes va delante: «September 12, 2026».
+  m = /\b([a-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})(?!\d)/.exec(t);
+  if (m) {
+    const mes = MESES.findIndex((v) => v.some((x) => m![1].startsWith(x)));
+    if (mes >= 0) return montar(m[3], mes + 1, m[2]);
   }
   return null;
 }
@@ -302,7 +321,7 @@ function valores(renglones: Trozo[][], etiqueta: RegExp): string[] {
 function buscarFecha(renglones: Trozo[][]) {
   for (const etiqueta of [
     /fecha\s+(?:de\s+)?(?:la\s+)?(?:factura|emisi[oó]n|expedici[oó]n)\s*:?/i,
-    /(?:^|\s)(?:fecha|data|date)(?!\s*(?:de\s*)?(?:venc|pago|oper|entrega|pedido|cargo|límite))\s*:?/i,
+    /(?:^|\s)(?:fecha|data|date(?:\s+of\s+issue|\s+issued)?|invoice\s+date)(?!\s*(?:de\s*)?(?:venc|pago|oper|entrega|pedido|cargo|límite))\s*:?/i,
   ])
     for (const v of valores(renglones, etiqueta)) {
       const f = leerFecha(v);
@@ -345,6 +364,7 @@ function buscarNumeros(renglones: Trozo[][]) {
   ];
   for (const etiqueta of [
     /(?:n[ºo°.]{1,2}|n[uú]m(?:ero)?\.?|number)\s*(?:de\s+)?(?:la\s+)?(?:factura|fra\.?|ticket|tique|documento)\s*:?/i,
+    /invoice\s*(?:number|no\.?|#)\s*:?/i,
     /(?:factura|fra\.?|ticket|tique|invoice)(?:\s+(?:simplificada|rectificativa|electr[oó]nica|venta))?\s*(?:n[ºo°.]{1,2}|n[uú]m(?:ero)?\.?|#)\s*:?/i,
     /(?:^|\s)(?:n[uú]mero|n[ºo°]\.?|n[uú]m\.)\s*:?(?=\s|$)/i,
     /(?:^|\s)(?:factura|ticket|tique|fra\.?)(?:\s+simplificada)?\s*:?(?=\s|$)/i,
@@ -368,6 +388,8 @@ export function importes(texto: string): number[] {
 }
 const PORCENTAJE = /(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?)\s?%/g;
 const TIPOS = [2100, 1000, 400];
+/** Tipos generales de otros países: solo cuentan si están escritos en la factura. */
+const TIPOS_DE_FUERA = [2700, 2500, 2400, 2300, 2200, 2000, 1900, 1700];
 const RECARGOS = new Map([
   [2100, 520],
   [1000, 140],
@@ -399,12 +421,24 @@ function buscarImportes(renglones: Trozo[][]) {
     ),
   );
   for (const f of filas)
-    for (const m of f.plano.matchAll(/\biva\D{0,4}(21|10|4)(?:[.,]00)?\b/g))
+    for (const m of f.plano.matchAll(
+      /\b(?:iva|vat)\D{0,4}(21|10|4)(?:[.,]00)?\b/g,
+    ))
       porcentajes.add(Number(m[1]) * 100);
+
+  const deFuera = new Set(
+    filas.flatMap((f) =>
+      /\b(vat|tva|mwst|ust|btw|iva)\b/.test(f.plano)
+        ? [...f.plano.matchAll(PORCENTAJE)].map((m) =>
+            Math.round(Number(m[1].replace(",", ".")) * 100),
+          )
+        : [],
+    ),
+  );
 
   const etiquetados = [
     ...con(
-      /total\s+(?:a\s+pagar|factura|eur|importe|con iva|\(?iva incl)|importe\s+total|total\s+de\s+la\s+factura|liquido/,
+      /total\s+(?:a\s+pagar|factura|eur|importe|con iva|\(?iva incl)|importe\s+total|total\s+de\s+la\s+factura|liquido|amount due|total due/,
       /total\s+(?:base|iva|cuota)/,
     ),
     ...con(
@@ -443,10 +477,14 @@ function buscarImportes(renglones: Trozo[][]) {
       .toSorted((a, b) => Math.abs(b.base) - Math.abs(a.base))
       .slice(0, 6);
   type L = { base: number; tipo: number; cuota: number };
-  const exento = /exent|no sujet|inversion del sujeto|\biva\D{0,4}0\b/.test(
-    filas.map((f) => f.plano).join("\n"),
-  );
-  const presentes = TIPOS.filter((t) => porcentajes.has(t));
+  const exento =
+    /exent|no sujet|inversion del sujeto|reverse charge|\b(?:iva|vat)\D{0,4}0\b/.test(
+      filas.map((f) => f.plano).join("\n"),
+    );
+  const presentes = [
+    ...TIPOS.filter((t) => porcentajes.has(t)),
+    ...TIPOS_DE_FUERA.filter((t) => deFuera.has(t)),
+  ];
   const intentar = (tipos: number[], candidatos: number[]) => {
     let combinaciones: L[][] = [[]];
     for (const t of tipos)
@@ -633,7 +671,9 @@ export function leerTexto(
   return {
     es_factura:
       cuenta.total !== null &&
-      /factura|ticket|tique|\biva\b|\btotal\b|recibo/.test(plano),
+      /factura|ticket|tique|invoice|\biva\b|\bvat\b|\btotal\b|recibo/.test(
+        plano,
+      ),
     varias_facturas: false,
     emisor: parte(quien.emisor),
     receptor: parte(quien.receptor),
@@ -643,6 +683,10 @@ export function leerTexto(
     recargo: cuenta.recargo || null,
     retencion: cuenta.retencion || null,
     total: cuenta.total,
+    otra_moneda:
+      /[$£]\s?\d|\d\s?[$£]|\b(usd|gbp|chf)\b/.test(plano) &&
+      !/€|\beur(os?)?\b/.test(plano),
+    texto: plano,
     dudas: [...dudas],
   };
 }

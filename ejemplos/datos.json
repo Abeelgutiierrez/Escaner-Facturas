@@ -185,6 +185,36 @@
     }
   },
   {
+    "archivo": "negocio/emitida-013.pdf",
+    "periodo": "2026-2",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Lumen Verlag GmbH",
+        "nif": "DE900000018"
+      },
+      "numero": "2026-013",
+      "fecha": "2026-05-14",
+      "lineas": [
+        {
+          "base": 2600,
+          "tipo": 0,
+          "cuota": 0
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 2600,
+      "dudas": []
+    }
+  },
+  {
     "archivo": "negocio/emitida-014.pdf",
     "periodo": "2026-2",
     "revisar": false,
@@ -361,6 +391,96 @@
       "recargo": null,
       "retencion": 141,
       "total": 996.4,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-021.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Lumen Verlag GmbH",
+        "nif": "DE900000018"
+      },
+      "numero": "2026-021",
+      "fecha": "2026-09-04",
+      "lineas": [
+        {
+          "base": 3900,
+          "tipo": 0,
+          "cuota": 0
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 3900,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/nube-07.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Nimbus Cloud Ireland Ltd",
+        "nif": "IE9000001T"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "INV-7731042",
+      "fecha": "2026-07-31",
+      "lineas": [
+        {
+          "base": 24,
+          "tipo": 0,
+          "cuota": 0
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 24,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/fotografo-09.pdf",
+    "periodo": "2026-3",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Arnau Vila Costa",
+        "nif": "00000014Z"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "18/2026",
+      "fecha": "2026-09-16",
+      "lineas": [
+        {
+          "base": 380,
+          "tipo": 21,
+          "cuota": 79.8
+        }
+      ],
+      "recargo": null,
+      "retencion": 57,
+      "total": 402.8,
       "dudas": []
     }
   },
@@ -571,6 +691,126 @@
       "recargo": null,
       "retencion": 360,
       "total": 2544,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/emitida-029.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "receptor": {
+        "nombre": "Lumen Verlag GmbH",
+        "nif": "DE900000018"
+      },
+      "numero": "2026-029",
+      "fecha": "2026-11-12",
+      "lineas": [
+        {
+          "base": 2400,
+          "tipo": 0,
+          "cuota": 0
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 2400,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/nube-10.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Nimbus Cloud Ireland Ltd",
+        "nif": "IE9000001T"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "INV-7980216",
+      "fecha": "2026-10-31",
+      "lineas": [
+        {
+          "base": 24,
+          "tipo": 0,
+          "cuota": 0
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 24,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/fotos-11.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Bildwerk Stock GmbH",
+        "nif": "DE900000026"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "BW-2026-5518",
+      "fecha": "2026-11-09",
+      "lineas": [
+        {
+          "base": 90,
+          "tipo": 19,
+          "cuota": 17.1
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 107.1,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/fotografo-10.pdf",
+    "periodo": "2026-4",
+    "revisar": false,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Arnau Vila Costa",
+        "nif": "00000014Z"
+      },
+      "receptor": {
+        "nombre": "Marina Soler Vidal",
+        "nif": "12345678Z"
+      },
+      "numero": "21/2026",
+      "fecha": "2026-10-21",
+      "lineas": [
+        {
+          "base": 420,
+          "tipo": 21,
+          "cuota": 88.2
+        }
+      ],
+      "recargo": null,
+      "retencion": 63,
+      "total": 445.2,
       "dudas": []
     }
   },
@@ -846,6 +1086,36 @@
       "recargo": null,
       "retencion": null,
       "total": 57,
+      "dudas": []
+    }
+  },
+  {
+    "archivo": "negocio/ropa-12.jpg",
+    "periodo": "2026-4",
+    "revisar": true,
+    "datos": {
+      "es_factura": true,
+      "varias_facturas": false,
+      "emisor": {
+        "nombre": "Modas Rambla SL",
+        "nif": "B00029710"
+      },
+      "receptor": {
+        "nombre": null,
+        "nif": null
+      },
+      "numero": "T-2026-90418",
+      "fecha": "2026-12-09",
+      "lineas": [
+        {
+          "base": 74.38,
+          "tipo": 21,
+          "cuota": 15.62
+        }
+      ],
+      "recargo": null,
+      "retencion": null,
+      "total": 90,
       "dudas": []
     }
   },

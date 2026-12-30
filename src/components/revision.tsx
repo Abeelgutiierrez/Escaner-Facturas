@@ -28,23 +28,43 @@ import {
   type Factura,
   type TipoFactura,
 } from "@/domain/factura";
-import { SITIO } from "@/domain/libro";
-import { contiene, type Trimestre } from "@/domain/trimestre";
+import type { Perfil } from "@/domain/actividad";
+import {
+  CATEGORIAS,
+  clasificar,
+  dudaDe,
+  ORIGENES,
+  origenDe,
+  repartoPropuesto,
+  type Categoria,
+  type Duda,
+  type Origen,
+} from "@/domain/gastos";
+import { baseDe, SITIO } from "@/domain/libro";
+import { nifValido } from "@/domain/nif";
+import {
+  destinoDe,
+  limites,
+  nombrePropuesto,
+  type Trimestre,
+} from "@/domain/trimestre";
 import { api, ErrorApi, mensaje } from "@/lib/api";
 import { Dialogo } from "./dialogo";
+import { GastoDudoso } from "./gasto-dudoso";
 import { Ficha } from "./ficha";
 
 type LineaTexto = { clave: number; base: string; tipo: string; cuota: string };
 /** Los números se editan como texto y se convierten al comprobarlos. */
 type Texto = Omit<
   Datos,
-  "lineas" | "recargo" | "retencion" | "total" | "deducible"
+  "lineas" | "recargo" | "retencion" | "total" | "deducible" | "renta"
 > & {
   lineas: LineaTexto[];
   recargo: string;
   retencion: string;
   total: string;
   deducible: string;
+  renta: string;
 };
 let contador = 0;
 const aTexto = (d: Datos): Texto => ({
@@ -59,9 +79,12 @@ const aTexto = (d: Datos): Texto => ({
   retencion: d.retencion ? paraCampo(d.retencion) : "",
   total: paraCampo(d.total),
   deducible: String(d.deducible),
+  renta: String(d.renta),
 });
 const enRango = (n: number | null, max: number) =>
   n !== null && n >= 0 && n <= max ? n : null;
+const tantoPorCiento = (s: string) =>
+  Math.round((enRango(leerDecimal(s), 10000) ?? 10000) / 100);
 const aDatos = (t: Texto): Datos => ({
   ...t,
   lineas: t.lineas.map((l) => ({
@@ -72,8 +95,8 @@ const aDatos = (t: Texto): Datos => ({
   recargo: leerDecimal(t.recargo) ?? 0,
   retencion: leerDecimal(t.retencion) ?? 0,
   total: leerDecimal(t.total),
-  deducible:
-    Math.round(enRango(leerDecimal(t.deducible), 10000) ?? 10000) / 100,
+  deducible: tantoPorCiento(t.deducible),
+  renta: tantoPorCiento(t.renta),
 });
 const mal = (texto: string) =>
   texto.trim() !== "" && leerDecimal(texto) === null;
@@ -86,18 +109,22 @@ export function Revision({
   nifNegocio,
   contactos,
   siguiente,
+  perfil,
 }: {
   /** Nula si se añade a mano. */
   factura: Factura | null;
   inicial: Datos;
-  /** Trimestres abiertos a los que se puede llevar la factura. */
+  /** Todos: el de la factura sale de su fecha y de si es gasto o ingreso. */
   trimestres: Trimestre[];
+  /** Donde está o, si es nueva, el que se está haciendo ahora. */
   trimestreId: number;
   nifNegocio: string;
   /** Clientes y proveedores anteriores, para no escribirlos otra vez. */
   contactos: { nombre: string; nif: string; tipo: TipoFactura }[];
   /** Siguiente factura por revisar. */
   siguiente: string | null;
+  /** La actividad, para avisar de gastos dudosos. Nula en el plan Básico. */
+  perfil: Perfil | null;
 }) {
   const router = useRouter();
   const formulario = useRef<HTMLFormElement>(null);
@@ -111,18 +138,32 @@ export function Revision({
   const [sellada, setSellada] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [extras, setExtras] = useState(
-    Boolean(inicial.recargo || inicial.retencion || inicial.deducible < 100),
+    Boolean(
+      inicial.recargo ||
+      inicial.retencion ||
+      inicial.deducible < 100 ||
+      inicial.renta < 100 ||
+      inicial.origen !== "es",
+    ),
   );
+  const [duda, setDuda] = useState<Duda | null>(null);
+  // Si la persona ya ha decidido cuánto se deduce, no se le vuelve a preguntar.
+  const [decidido, setDecidido] = useState(false);
 
   const importada = factura?.estado === "importada";
   const datos = useMemo(() => aDatos(t), [t]);
-  // Una factura nueva va al trimestre de su fecha, si está abierto.
-  const destino =
-    elegido ??
-    (importada
-      ? trimestreId
-      : (trimestres.find((x) => contiene(x, datos.fecha))?.id ?? trimestreId));
-  const periodo = trimestres.find((x) => x.id === destino)!;
+  // Las emitidas van al trimestre de su fecha; los gastos, al que se está haciendo.
+  const preferido = trimestres.find((x) => x.id === (elegido ?? trimestreId))!;
+  const destino = destinoDe(datos, preferido, trimestres);
+  const { periodo } = destino;
+  const nombreDestino = destino.trimestre?.nombre ?? nombrePropuesto(periodo);
+  // Un gasto se puede llevar a otro trimestre abierto que no sea anterior a él.
+  const posibles =
+    datos.tipo === "recibida"
+      ? trimestres.filter(
+          (x) => x.estado === "abierto" && limites(x).hasta >= datos.fecha,
+        )
+      : [];
   const { errores, avisos } = comprobar(datos, { periodo, nifNegocio });
   // Si está todo, basta con mirarlo; el formulario sale al corregir o si falta algo.
   const [editando, setEditando] = useState(!factura || errores.length > 0);
@@ -192,11 +233,31 @@ export function Revision({
     ) : null;
   };
 
-  const ponerTipo = (tipo: TipoFactura) => {
-    const { nombre, nif } = cambiarTipo(datos, tipo, lectura);
-    cambiar("tipo", { tipo, nombre, nif, deducible: "100" });
+  /** Parte que se deduce de ese gasto con esta actividad. */
+  const reparto = (categoria: Categoria | null): Partial<Texto> => {
+    if (!perfil || decidido) return {};
+    const r = repartoPropuesto(categoria, baseDe(datos), perfil);
+    return { deducible: String(r.iva), renta: String(r.renta) };
   };
-  const guardar = async (aceptarDuplicada = false) => {
+  const ponerTipo = (tipo: TipoFactura) => {
+    const { nombre, nif, origen } = cambiarTipo(datos, tipo, lectura);
+    const categoria = tipo === "recibida" ? clasificar(nombre) : null;
+    setElegido(null);
+    cambiar("tipo", {
+      tipo,
+      nombre,
+      nif,
+      origen,
+      categoria,
+      deducible: "100",
+      renta: "100",
+      ...(tipo === "recibida" ? reparto(categoria) : {}),
+    });
+  };
+  const guardar = async (
+    aceptarDuplicada = false,
+    respuesta: Partial<Datos> | null = null,
+  ) => {
     setIntentado(true);
     if (errores.length) {
       setEditando(true);
@@ -215,10 +276,28 @@ export function Revision({
       );
       return;
     }
+    if (destino.bloqueo) {
+      setError(destino.bloqueo);
+      return;
+    }
+    // Lo que preguntaría un gestor antes de meter este gasto.
+    if (perfil && !decidido && !respuesta && datos.tipo === "recibida") {
+      const clase = datos.categoria ?? clasificar(datos.nombre);
+      const pregunta = dudaDe(clase, baseDe(datos), perfil);
+      const yaEstaba = importada && clase === inicial.categoria;
+      if (pregunta && !yaEstaba) {
+        setDuda(pregunta);
+        return;
+      }
+    }
     setEnviando(true);
     setError("");
     try {
-      const cuerpo = { datos, trimestreId: destino, aceptarDuplicada };
+      const cuerpo = {
+        datos: { ...datos, ...respuesta },
+        trimestreId: preferido.id,
+        aceptarDuplicada,
+      };
       const f = factura
         ? await api<Factura>("PUT", `facturas/${factura.id}`, cuerpo)
         : await api<Factura>("POST", "facturas", cuerpo);
@@ -231,7 +310,7 @@ export function Revision({
         !importada && siguiente
           ? `/factura/${siguiente}?anterior=${f.id}`
           : importada
-            ? `/trimestre/${destino}?nueva=${f.id}`
+            ? `/trimestre/${f.trimestreId}?nueva=${f.id}`
             : `/?guardada=${f.id}`,
       );
       router.refresh();
@@ -328,7 +407,17 @@ export function Revision({
               onChange={(e) => {
                 const nombre = e.target.value;
                 const c = deEsteTipo.find((x) => x.nombre === nombre);
-                cambiar("nombre", { nombre, ...(c ? { nif: c.nif } : {}) });
+                const categoria =
+                  t.categoria ?? (emitida ? null : clasificar(nombre));
+                cambiar("nombre", {
+                  nombre,
+                  ...(c
+                    ? { nif: c.nif, origen: origenDe(c.nif, c.nombre) }
+                    : {}),
+                  ...(categoria !== t.categoria
+                    ? { categoria, ...reparto(categoria) }
+                    : {}),
+                });
               }}
               {...marca("nombre")}
             />
@@ -348,7 +437,15 @@ export function Revision({
                 value={t.nif}
                 maxLength={30}
                 autoCapitalize="characters"
-                onChange={(e) => cambiar("nif", { nif: e.target.value })}
+                onChange={(e) => {
+                  const nif = e.target.value;
+                  const origen = origenDe(nif, "");
+                  if (origen !== "es") setExtras(true);
+                  cambiar("nif", {
+                    nif,
+                    ...(origen !== "es" || nifValido(nif) ? { origen } : {}),
+                  });
+                }}
                 {...marca("nif")}
               />
               {verNotas("nif")}
@@ -454,8 +551,44 @@ export function Revision({
             )}
           </fieldset>
 
+          {!emitida && (
+            <label className="campo">
+              Clase de gasto
+              <select
+                value={t.categoria ?? ""}
+                onChange={(e) => {
+                  const categoria = (e.target.value ||
+                    null) as Categoria | null;
+                  cambiar("tipo", { categoria, ...reparto(categoria) });
+                }}
+              >
+                <option value="">Sin clasificar</option>
+                {Object.entries(CATEGORIAS).map(([v, texto]) => (
+                  <option key={v} value={v}>
+                    {texto}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {extras ? (
             <div className="tres-campos extras">
+              <label className="campo">
+                País del {quien}
+                <select
+                  value={t.origen}
+                  onChange={(e) =>
+                    cambiar("nif", { origen: e.target.value as Origen })
+                  }
+                >
+                  {Object.entries(ORIGENES).map(([v, texto]) => (
+                    <option key={v} value={v}>
+                      {texto}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className="campo">
                 Retención IRPF
                 <input
@@ -482,22 +615,28 @@ export function Revision({
                 />
                 {verNotas("recargo")}
               </label>
-              {!emitida && (
-                <label className="campo">
-                  % de IVA deducible
-                  <input
-                    inputMode="numeric"
-                    value={t.deducible}
-                    onChange={(e) =>
-                      setT((x) => ({
-                        ...x,
-                        deducible: e.target.value.replace(/\D/g, ""),
-                      }))
-                    }
-                  />
-                  <small>50 en un coche de uso mixto, por ejemplo.</small>
-                </label>
-              )}
+              {!emitida &&
+                (
+                  [
+                    ["deducible", "% de IVA deducible"],
+                    ...(perfil ? [["renta", "% de gasto en IRPF"]] : []),
+                  ] as ["deducible" | "renta", string][]
+                ).map(([campo, texto]) => (
+                  <label className="campo" key={campo}>
+                    {texto}
+                    <input
+                      inputMode="numeric"
+                      value={t[campo]}
+                      onChange={(e) => {
+                        setDecidido(true);
+                        setT((x) => ({
+                          ...x,
+                          [campo]: e.target.value.replace(/\D/g, ""),
+                        }));
+                      }}
+                    />
+                  </label>
+                ))}
             </div>
           ) : (
             <button
@@ -505,8 +644,8 @@ export function Revision({
               className="enlace"
               onClick={() => setExtras(true)}
             >
-              <Plus size={16} aria-hidden /> Retención, recargo
-              {emitida ? "" : " o IVA deducible en parte"}
+              <Plus size={16} aria-hidden /> País, retención, recargo
+              {emitida ? "" : " o deducir solo una parte"}
             </button>
           )}
 
@@ -533,14 +672,14 @@ export function Revision({
               )}
           </div>
 
-          {trimestres.length > 1 && (
+          {posibles.length > 1 && destino.trimestre && (
             <label className="campo">
               Trimestre
               <select
-                value={destino}
+                value={destino.trimestre.id}
                 onChange={(e) => setElegido(Number(e.target.value))}
               >
-                {trimestres.map((x) => (
+                {posibles.map((x) => (
                   <option key={x.id} value={x.id}>
                     {x.nombre}
                   </option>
@@ -573,7 +712,7 @@ export function Revision({
             <p>
               {importada ? "Está en" : "Se guardará en"}{" "}
               <b>
-                {SITIO[t.tipo]}, {periodo.nombre}
+                {SITIO[t.tipo]}, {nombreDestino}
               </b>
               .
             </p>
@@ -589,6 +728,20 @@ export function Revision({
             {verNotas("tipo")}
           </div>
         </>
+      )}
+
+      {destino.bloqueo ? (
+        <p className="cinta" role="status">
+          <CircleAlert size={18} aria-hidden /> {destino.bloqueo}
+        </p>
+      ) : (
+        editando &&
+        emitida &&
+        destino.trimestre?.id !== trimestreId && (
+          <p className="nota">
+            Por su fecha, va al {nombreDestino.toLowerCase()}.
+          </p>
+        )
       )}
 
       <div className="barra-acciones">
@@ -644,6 +797,30 @@ export function Revision({
           )}
         </div>
       </div>
+      <GastoDudoso
+        duda={duda}
+        exenta={Boolean(perfil?.exenta)}
+        nombre={t.nombre}
+        alCerrar={() => setDuda(null)}
+        alElegir={({ iva, renta }) => {
+          const propuesta = duda!.opciones[0];
+          const respuesta = {
+            deducible: iva,
+            renta,
+            // Se aparta de lo prudente: queda apuntado para revisarlo.
+            dudoso: iva > propuesta.iva || renta > propuesta.renta,
+          };
+          setDuda(null);
+          setDecidido(true);
+          setT((x) => ({
+            ...x,
+            deducible: String(iva),
+            renta: String(renta),
+            dudoso: respuesta.dudoso,
+          }));
+          void guardar(Boolean(duplicada), respuesta);
+        }}
+      />
       {factura && (
         <Dialogo
           abierto={borrando}
