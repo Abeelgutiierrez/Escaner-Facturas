@@ -2,8 +2,10 @@ import Link from "next/link";
 import { Logo } from "@/components/marca";
 import { BarraEjemplo } from "@/components/ejemplo";
 import { Navegacion } from "@/components/navegacion";
+import { AvisosHacienda } from "@/components/avisos-hacienda";
 import { esEjemplo } from "@/server/ejemplo";
 import { exigirSesion } from "@/server/sesion";
+import { avisosVerifactu } from "@/server/verifactu";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,7 @@ export default async function Aplicacion({
         </div>
       </header>
       {esEjemplo() && <BarraEjemplo />}
+      <AvisosHacienda avisos={avisosVerifactu()} />
       <main id="contenido">{children}</main>
     </>
   );

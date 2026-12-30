@@ -1,6 +1,7 @@
 // Compila y arranca la aplicación sin clave ni contraseña, con datos nuevos, para las pruebas e2e.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,6 +30,30 @@ process.on("exit", () => {
 cpSync(`${dist}/standalone`, copia, { recursive: true });
 rmSync(join(copia, "data"), { recursive: true, force: true });
 cpSync(`${dist}/static`, join(copia, dist, "static"), { recursive: true });
+// Aparte, otra instalación con Verifactu en pruebas que envía a una Hacienda simulada.
+const conVerifactu = `${process.cwd()}/data/e2e-verifactu`;
+rmSync(conVerifactu, { recursive: true, force: true });
+mkdirSync(conVerifactu, { recursive: true });
+const { nuevaHacienda, servidor } = await import("./hacienda-simulada.ts");
+createServer(servidor(nuevaHacienda(20))).listen(3103, "127.0.0.1");
+const segunda = spawn(process.execPath, [join(copia, "server.js")], {
+  stdio: "inherit",
+  env: {
+    ...process.env,
+    DATA_DIR: conVerifactu,
+    PORT: "3102",
+    HOSTNAME: "127.0.0.1",
+    VERIFACTU: "pruebas",
+    VERIFACTU_SERVIDOR: "http://127.0.0.1:3103/",
+    PRODUCTOR_NOMBRE: "Programas de Prueba SL",
+    PRODUCTOR_NIF: "B76543214",
+    PRODUCTOR_DOMICILIO: "Calle Inventada 1, 28001 Madrid",
+    PRODUCTOR_FIRMA: "1 de enero de 2027, Madrid",
+  },
+});
+process.on("exit", () => segunda.kill());
+for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit());
+
 process.env.DATA_DIR = `${process.cwd()}/data/e2e`;
 process.env.PORT = "3101";
 process.env.HOSTNAME = "127.0.0.1";

@@ -1,5 +1,10 @@
 import { Download, LogOut } from "lucide-react";
+import Link from "next/link";
 import type { Metadata } from "next";
+import {
+  FormularioCertificado,
+  RegistrosHacienda,
+} from "@/components/ajustes-hacienda";
 import { FormularioNegocio } from "@/components/formulario-negocio";
 import { FormularioPerfil } from "@/components/formulario-perfil";
 import { ElegirPlan } from "@/components/plan";
@@ -9,13 +14,18 @@ import { MIN_CONTRASENA, modoAcceso } from "@/server/auth";
 import { esPremium, perfil, plan, planFijado } from "@/server/fiscal";
 import { lectorActivo } from "@/server/lector";
 import { exigirSesion } from "@/server/sesion";
-import { fechaCorta } from "@/domain/trimestre";
+import { fechaCorta, hoyEnMadrid } from "@/domain/trimestre";
+import { certificado } from "@/server/certificado";
+import { modo, resumenVerifactu } from "@/server/verifactu";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
 export default async function Ajustes() {
   const negocio = await exigirSesion();
   const [ultima] = listarCopias();
+  const verifactu = modo();
+  const envios = verifactu === "no" ? null : resumenVerifactu(verifactu);
+  const hoy = hoyEnMadrid();
   return (
     <div className="ancho pagina ajustes">
       <h1>Ajustes</h1>
@@ -36,6 +46,35 @@ export default async function Ajustes() {
           <h2>Tu actividad</h2>
           <div>
             <FormularioPerfil inicial={perfil()} />
+          </div>
+        </section>
+      )}
+      {envios && (
+        <section id="verifactu">
+          <h2>Envío a Hacienda</h2>
+          <div>
+            <p>
+              <b>Verifactu está activado</b>
+              {verifactu === "pruebas"
+                ? " en pruebas. Lo que hagas aquí no tiene validez: no se lo des a un cliente."
+                : ". Cada factura que haces se comunica a Hacienda en el momento, como pide el Real Decreto 1007/2023."}
+            </p>
+            <p>{envios.frase}</p>
+            <FormularioCertificado
+              certificado={certificado()}
+              nif={negocio.nif}
+            />
+            {envios.total > 0 && (
+              <RegistrosHacienda
+                faltan={envios.faltan}
+                incidencia={envios.incidencia}
+                desde={`${hoy.slice(0, 4)}-01-01`}
+                hasta={hoy}
+              />
+            )}
+            <Link href="/declaracion">
+              Declaración responsable del programa
+            </Link>
           </div>
         </section>
       )}

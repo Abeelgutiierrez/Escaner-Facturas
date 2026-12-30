@@ -14,7 +14,16 @@ import type { Emision } from "./emision";
 
 /** Emitida: IVA repercutido. Recibida: IVA soportado. */
 export type TipoFactura = "emitida" | "recibida";
-export type EstadoFactura = "leyendo" | "por_revisar" | "error" | "importada";
+export type EstadoFactura =
+  | "leyendo"
+  | "por_revisar"
+  | "error"
+  | "importada"
+  /** Hecha aquí por error y anulada en Hacienda: no cuenta, pero su número queda gastado. */
+  | "anulada";
+/** Le falta que alguien la compruebe. */
+export const pendiente = (f: { estado: EstadoFactura }) =>
+  f.estado !== "importada" && f.estado !== "anulada";
 
 export const CAMPOS = [
   "tipo",

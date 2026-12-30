@@ -23,6 +23,7 @@ import { carpetaDatos, db, negocio, rutaDocumento } from "./db";
 import { ErrorUsuario } from "./errores";
 import { clave, factura } from "./facturas";
 import { crearPdf } from "./factura-pdf";
+import { prepararVerifactu, registrarAlta } from "./verifactu";
 import { guardarCliente } from "./clientes";
 import { listarTrimestres, trimestreDelPeriodo } from "./trimestres";
 
@@ -62,9 +63,14 @@ export function numeracionActual(
 
 /**
  * Emite una factura: le da el número siguiente, crea su PDF y la guarda en
- * Ingresos. Todo ocurre de una vez: o queda entera o no se gasta el número.
+ * Ingresos. Con Verifactu, crea también su registro para Hacienda. Todo ocurre
+ * de una vez: o queda entera o no se gasta el número.
  */
-export function emitirFactura(p: Pedido, hoy = hoyEnMadrid()): Factura {
+export function emitirFactura(
+  p: Pedido,
+  hoy = hoyEnMadrid(),
+  momento = new Date(),
+): Factura {
   const n = negocio()!;
   if (!n.nif || !n.domicilio)
     throw new ErrorUsuario(
@@ -127,6 +133,7 @@ export function emitirFactura(p: Pedido, hoy = hoyEnMadrid()): Factura {
             nif: cliente.nif,
             domicilio: cliente.domicilio,
             origen: cliente.origen,
+            ...(cliente.pais ? { pais: cliente.pais } : {}),
           },
           conceptos: p.conceptos,
           retencion: p.retencion,
@@ -137,6 +144,7 @@ export function emitirFactura(p: Pedido, hoy = hoyEnMadrid()): Factura {
             numero: original.datos.numero,
             fecha: original.datos.fecha,
             motivo: p.motivo!,
+            clase: p.clase ?? "R4",
           },
           menciones: mencionesDe(p, original && original.datos),
         };
@@ -159,6 +167,8 @@ export function emitirFactura(p: Pedido, hoy = hoyEnMadrid()): Factura {
             `Ya tienes una factura con el número ${numero}.`,
             409,
           );
+        const verifactu = prepararVerifactu(emision, datos, momento);
+        if (verifactu) emision.verifactu = verifactu;
         const id = randomUUID();
         archivo = `${id}.pdf`;
         fs.mkdirSync(path.join(carpetaDatos(), "documentos"), {
@@ -184,6 +194,7 @@ export function emitirFactura(p: Pedido, hoy = hoyEnMadrid()): Factura {
             num.prefijo,
             num.siguiente,
           );
+        registrarAlta(id, emision, datos, momento);
         return factura(id);
       })
       .immediate();

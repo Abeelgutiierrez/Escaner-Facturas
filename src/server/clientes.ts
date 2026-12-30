@@ -9,10 +9,14 @@ import { db } from "./db";
 import { ErrorUsuario } from "./errores";
 import { contactos } from "./facturas";
 
-const guardados = () =>
+const guardados = (): Cliente[] =>
   db()
-    .prepare("SELECT id, nombre, nif, domicilio, origen FROM clientes")
-    .all() as Cliente[];
+    .prepare("SELECT id, nombre, nif, domicilio, origen, pais FROM clientes")
+    .all()
+    .map((c) => {
+      const { pais, ...resto } = c as Cliente & { pais: string | null };
+      return pais ? { ...resto, pais } : resto;
+    });
 
 /** Los dados de alta y los que aparecen en facturas emitidas, por orden alfabético. */
 export function clientes(): Cliente[] {
@@ -45,17 +49,25 @@ export function guardarCliente(
       409,
     );
   const actual = id ?? mismo?.id;
+  const pais = c.origen === "fuera" ? (c.pais ?? null) : null;
   if (actual)
     db()
       .prepare(
-        "UPDATE clientes SET nombre = ?, nif = ?, domicilio = ?, origen = ? WHERE id = ?",
+        "UPDATE clientes SET nombre = ?, nif = ?, domicilio = ?, origen = ?, pais = ? WHERE id = ?",
       )
-      .run(c.nombre, c.nif, c.domicilio, c.origen, actual);
+      .run(c.nombre, c.nif, c.domicilio, c.origen, pais, actual);
   else
     db()
       .prepare(
-        "INSERT INTO clientes (nombre, nif, domicilio, origen, creado) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO clientes (nombre, nif, domicilio, origen, pais, creado) VALUES (?, ?, ?, ?, ?, ?)",
       )
-      .run(c.nombre, c.nif, c.domicilio, c.origen, new Date().toISOString());
+      .run(
+        c.nombre,
+        c.nif,
+        c.domicilio,
+        c.origen,
+        pais,
+        new Date().toISOString(),
+      );
   return guardados().find((x) => x.nif === c.nif)!;
 }

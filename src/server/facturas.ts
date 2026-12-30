@@ -42,11 +42,12 @@ type Registro = {
   creada: string;
   importada: string | null;
   emision: string | null;
+  anulada: string | null;
 };
 const deRegistro = (r: Registro): Factura => ({
   id: r.id,
   trimestreId: r.trimestre_id,
-  estado: r.estado,
+  estado: r.anulada ? "anulada" : r.estado,
   datos: { ...CAMPOS_NUEVOS, ...(JSON.parse(r.datos) as Datos) },
   lectura: r.lectura ? (JSON.parse(r.lectura) as Lectura) : null,
   error: r.error,

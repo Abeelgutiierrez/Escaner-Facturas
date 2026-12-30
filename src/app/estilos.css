@@ -223,6 +223,7 @@ code {
 .boton.rojo {
   --canto: #6d130c;
   background: var(--rojo);
+  color: #fff;
 }
 .boton.suave {
   --canto: #b3bccd;
@@ -1236,7 +1237,7 @@ input[aria-invalid="true"] {
 }
 .volver + h1,
 .hecha + h1 {
-  margin-top: -14px;
+  margin-top: 0;
 }
 .mesa {
   display: grid;
@@ -2964,4 +2965,131 @@ button.casilla:hover {
   from {
     transform: translateY(-60px);
   }
+}
+
+/* ── Verifactu */
+.avisos-hacienda {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.avisos-hacienda li {
+  display: flex;
+  align-items: start;
+  justify-content: center;
+  gap: 10px;
+  padding: 9px 24px;
+  background: var(--ambar-suave);
+  color: var(--ambar);
+  font-weight: 500;
+}
+.avisos-hacienda li + li {
+  border-top: 1px solid #ecd9a6;
+}
+.avisos-hacienda .alarma {
+  background: var(--rojo);
+  color: #fff;
+}
+.avisos-hacienda svg {
+  flex: none;
+  margin-top: 3px;
+}
+.avisos-hacienda a {
+  flex: none;
+  color: inherit;
+  font-weight: 700;
+}
+.en-hacienda {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
+  border-block: 3px solid var(--tinta);
+}
+.en-hacienda > p {
+  display: flex;
+  gap: 9px;
+}
+.en-hacienda > p svg {
+  flex: none;
+  margin-top: 2px;
+}
+.en-hacienda.mal > p:first-of-type {
+  color: var(--rojo);
+}
+.en-hacienda.bien-hecha > p:first-of-type {
+  color: var(--verde);
+}
+.en-hacienda small {
+  color: var(--grafito);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sitio-qr {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 14px;
+  text-align: center;
+}
+.sitio-qr span {
+  display: grid;
+  place-items: center;
+  width: 118px;
+  aspect-ratio: 1;
+  padding: 10px;
+  border: 2px dashed var(--borde);
+  color: var(--grafito);
+}
+.periodo-registros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 170px));
+  gap: 14px;
+}
+.periodo-registros .boton {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.declaracion {
+  display: grid;
+  gap: 26px;
+  max-width: 780px;
+  padding: 40px 44px 44px;
+}
+.declaracion h1 {
+  font-size: clamp(22px, 4vw, 30px);
+}
+.declaracion dl {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+}
+.declaracion dt {
+  color: var(--grafito);
+}
+.declaracion dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+@media (max-width: 640px) {
+  .avisos-hacienda li {
+    justify-content: start;
+    padding-inline: 16px;
+  }
+  .avisos-hacienda a {
+    margin-left: auto;
+  }
+  .declaracion {
+    padding: 28px 22px 32px;
+  }
+}
+.ajustes ::file-selector-button {
+  margin-right: 12px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tinta);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }

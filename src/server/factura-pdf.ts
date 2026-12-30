@@ -3,6 +3,7 @@ import { GlobalFonts, PDFDocument, type SKRSContext2D } from "@napi-rs/canvas";
 import { euros, numero, porcentaje } from "@/domain/dinero";
 import { cuentaDe, importeDe, type Emision } from "@/domain/emision";
 import type { Datos } from "@/domain/factura";
+import QRCode from "qrcode";
 import { fechaCorta } from "@/domain/trimestre";
 
 /** Factura en PDF, tamaño A4 y con texto de verdad: se puede copiar, buscar y volver a leer. */
@@ -44,6 +45,10 @@ function renglones(c: SKRSContext2D, texto: string, ancho: number) {
   }
   return salida;
 }
+
+/** Lado del código QR: 34 mm. La norma pide entre 30 y 40, con 2 mm de blanco alrededor. */
+const QR = (34 / 25.4) * 72;
+export const LEMA = "VERI*FACTU";
 
 export function crearPdf(e: Emision, d: Datos): Buffer {
   tipografias();
@@ -101,6 +106,34 @@ export function crearPdf(e: Emision, d: Datos): Buffer {
   };
 
   pagina(true);
+  if (e.verifactu) {
+    // Arriba del todo y centrado, antes que los datos de la factura.
+    const { modules: m } = QRCode.create(e.verifactu.url, {
+      errorCorrectionLevel: "M",
+    });
+    const x0 = (ANCHO - QR) / 2;
+    const punto = QR / m.size;
+    const centrado = (t: string, alto: number, peso = 400) => {
+      c.font = `${peso} 10px ${TEXTO}`;
+      escribir(t, (ANCHO - c.measureText(t).width) / 2, { peso, alto });
+    };
+    centrado("QR tributario:", 32);
+    const y0 = 44;
+    c.fillStyle = "#000";
+    // Cada fila se pinta por tramos seguidos: sin rayas blancas entre puntos.
+    for (let f = 0; f < m.size; f++)
+      for (let k = 0; k < m.size; k++) {
+        if (!m.get(f, k)) continue;
+        let n = 1;
+        while (k + n < m.size && m.get(f, k + n)) n++;
+        c.fillRect(x0 + k * punto, y0 + f * punto, n * punto, punto + 0.05);
+        k += n;
+      }
+    centrado(LEMA, y0 + QR + 18, 600);
+    if (e.verifactu.entorno === "pruebas")
+      centrado("Factura de prueba, sin validez", y0 + QR + 32, 600);
+    y = y0 + QR + 84;
+  }
   escribir(e.rectifica ? "Factura rectificativa" : "Factura", MARGEN, {
     peso: 700,
     cuerpo: e.rectifica ? 20 : 28,
@@ -204,6 +237,11 @@ export function crearPdf(e: Emision, d: Datos): Buffer {
 
   const pie = [
     ...e.menciones,
+    ...(e.verifactu && e.retencion
+      ? [
+          `Importe comunicado a Hacienda, sin restar la retención: ${euros(cuenta.base + cuenta.iva)}.`,
+        ]
+      : []),
     ...(e.emisor.pago && cuenta.total > 0
       ? [`Forma de pago: ${e.emisor.pago}`]
       : []),

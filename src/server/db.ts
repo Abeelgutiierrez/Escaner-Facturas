@@ -79,6 +79,48 @@ const MIGRACIONES = [
    CREATE TRIGGER emitida_baja BEFORE DELETE ON facturas
    WHEN OLD.emision IS NOT NULL AND NOT EXISTS (SELECT 1 FROM ajustes WHERE clave = 'ejemplo')
    BEGIN SELECT RAISE(ABORT, 'Una factura emitida no se borra'); END;`,
+  // 2.1: Verifactu. Los registros no se tocan nunca; cómo va su envío se apunta aparte.
+  `ALTER TABLE clientes ADD COLUMN pais TEXT;
+   ALTER TABLE facturas ADD COLUMN anulada TEXT;
+   CREATE TABLE registros (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     entorno TEXT NOT NULL CHECK (entorno IN ('pruebas', 'real')),
+     factura_id TEXT NOT NULL REFERENCES facturas (id),
+     clase TEXT NOT NULL CHECK (clase IN ('alta', 'anulacion')),
+     nif TEXT NOT NULL,
+     nombre TEXT NOT NULL,
+     numero TEXT NOT NULL,
+     fecha TEXT NOT NULL,
+     generado TEXT NOT NULL,
+     huella TEXT NOT NULL,
+     xml TEXT NOT NULL
+   ) STRICT;
+   CREATE INDEX registros_factura ON registros (factura_id);
+   CREATE TABLE envios (
+     registro_id INTEGER PRIMARY KEY REFERENCES registros (id),
+     estado TEXT NOT NULL DEFAULT 'pendiente'
+       CHECK (estado IN ('pendiente', 'aceptado', 'con_errores', 'rechazado')),
+     intentos INTEGER NOT NULL DEFAULT 0,
+     respondido TEXT,
+     csv TEXT,
+     codigo TEXT,
+     error TEXT
+   ) STRICT;
+   CREATE INDEX envios_estado ON envios (estado);
+   CREATE TRIGGER registro_cambio BEFORE UPDATE ON registros
+   BEGIN SELECT RAISE(ABORT, 'Un registro de facturación no se cambia'); END;
+   CREATE TRIGGER registro_baja BEFORE DELETE ON registros
+   BEGIN SELECT RAISE(ABORT, 'Un registro de facturación no se borra'); END;
+   -- A una factura emitida solo se le puede apuntar, una vez, que está anulada.
+   DROP TRIGGER emitida_cambio;
+   CREATE TRIGGER emitida_cambio BEFORE UPDATE ON facturas
+   WHEN OLD.emision IS NOT NULL AND NOT (
+     OLD.anulada IS NULL AND NEW.anulada IS NOT NULL
+     AND NEW.id = OLD.id AND NEW.trimestre_id = OLD.trimestre_id AND NEW.estado = OLD.estado
+     AND NEW.datos = OLD.datos AND NEW.emision IS OLD.emision AND NEW.archivo IS OLD.archivo
+     AND NEW.clave IS OLD.clave AND NEW.serie IS OLD.serie AND NEW.correlativo IS OLD.correlativo
+   )
+   BEGIN SELECT RAISE(ABORT, 'Una factura emitida no se cambia'); END;`,
 ];
 
 export const VERSION_DB = MIGRACIONES.length;

@@ -47,6 +47,37 @@ Todas son opcionales.
 | `SESSION_SECRET`    | Firma de las sesiones. Si falta, se crea una y se guarda con los datos                             |
 | `DATA_DIR`          | Carpeta de datos. En Docker ya es `/app/data`                                                      |
 
+## Verifactu
+
+Viene apagado. Se activa por instalación, con estas variables:
+
+| Variable              | Para qué                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------- |
+| `VERIFACTU`           | `pruebas` (entorno de pruebas de Hacienda, sin validez) o `real`. Sin ella, apagado |
+| `PRODUCTOR_NOMBRE`    | Quien fabrica y vende el programa, no quien lo usa. Va en cada registro             |
+| `PRODUCTOR_NIF`       | Su NIF                                                                              |
+| `PRODUCTOR_DOMICILIO` | Su dirección postal, para la declaración responsable                                |
+| `PRODUCTOR_FIRMA`     | Fecha y lugar en que firma la declaración, como `1 de enero de 2027, Madrid`        |
+
+**Rellenar las cuatro es firmar la declaración responsable** de la versión instalada. Antes, el fabricante tiene que comprobar que la cumple. En `real` no se puede facturar sin ella.
+
+Después, quien usa la aplicación carga su certificado digital (.p12 o .pfx) en **Ajustes → Envío a Hacienda**.
+
+Primero, en pruebas:
+
+1. Monta **una instalación aparte**, solo para probar, con `VERIFACTU=pruebas`. Las facturas de prueba no se pueden mezclar con las de verdad: con ellas dentro, `real` no deja facturar.
+2. Carga un certificado real. El entorno de pruebas también lo exige.
+3. Haz una factura, una rectificativa y una anulación. Las tres deben acabar aceptadas.
+4. Lee el QR del PDF con el móvil: debe abrir la web de pruebas de Hacienda y encontrar la factura.
+
+Ten en cuenta:
+
+- Con una factura hecha en `real`, ya no se puede apagar aunque se quite la variable.
+- La hora del servidor tiene que ser exacta.
+- Si falla la conexión, se reintenta cada 5 minutos y se avisa en todas las pantallas de cuántas faltan.
+- **Volver a una copia antigua es peligroso**: las facturas hechas después ya están en Hacienda, y sus números se repetirían. Hacienda rechazaría las nuevas por repetidas, y la aplicación no deja saltar números. Si se ha perdido todo, no hagas facturas hasta resolverlo con el fabricante.
+- El certificado no va en las copias. Al mudarse de servidor hay que volver a cargarlo.
+
 ## Actualizar
 
 Descarga antes una copia completa en **Ajustes**. Después, en EasyPanel pulsa **Deploy**; en servidor propio, `git pull && sh instalar.sh`. La base de datos se adapta sola.

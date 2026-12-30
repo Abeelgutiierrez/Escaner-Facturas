@@ -13,6 +13,7 @@ import { numeracionActual } from "@/server/emitir";
 import { buscarFactura, facturasDe } from "@/server/facturas";
 import { perfil } from "@/server/fiscal";
 import { exigirSesion } from "@/server/sesion";
+import { modo } from "@/server/verifactu";
 import { listarTrimestres } from "@/server/trimestres";
 
 export const metadata: Metadata = { title: "Hacer una factura" };
@@ -71,6 +72,7 @@ export default async function PaginaFacturar({
           ]),
         )}
         hoy={hoy}
+        verifactu={modo()}
         iva={p.exenta ? 0 : 2100}
         retencion={ultima ? retencionDe(ultima) : esProfesional(p) ? 1500 : 0}
         rectifica={

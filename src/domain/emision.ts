@@ -10,6 +10,11 @@ export const ClienteSchema = z.object({
   nif: texto(30).transform(normalizarNif),
   domicilio: texto(250),
   origen: z.enum(["es", "ue", "fuera"]),
+  /** Código del país (ISO 3166) de un cliente de fuera de la UE. */
+  pais: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
 });
 export type DatosCliente = z.infer<typeof ClienteSchema>;
 export type Cliente = DatosCliente & { id: number | null };
@@ -41,7 +46,13 @@ export const PedidoSchema = z.object({
   /** Factura que se rectifica. */
   rectifica: z.string().max(60).optional(),
   motivo: texto(300).optional(),
+  clase: z.enum(["R1", "R4"]).optional(),
 });
+/** Clases de rectificativa para Hacienda (artículo 80 de la Ley del IVA). */
+export const CLASES = {
+  R1: "Devolución, descuento o trabajo que no se hizo",
+  R4: "Otro error: precio, concepto o datos",
+} as const;
 export type Pedido = z.infer<typeof PedidoSchema>;
 
 export type Emisor = {
@@ -64,8 +75,11 @@ export type Emision = {
     numero: string;
     fecha: string;
     motivo: string;
+    clase?: keyof typeof CLASES;
   } | null;
   menciones: string[];
+  /** Solo si se comunica a Hacienda: la dirección que lleva el código QR. */
+  verifactu?: { entorno: "pruebas" | "real"; url: string };
 };
 
 export const importeDe = (c: Concepto) =>
@@ -150,6 +164,7 @@ export function faltaEnCliente(c: DatosCliente): string | null {
   if (!c.nif) return "Falta el NIF del cliente.";
   if (c.origen === "es" && !nifValido(c.nif))
     return "El NIF del cliente no es correcto. Revisa los números y la letra.";
+  if (c.origen === "fuera" && !c.pais) return "Elige el país del cliente.";
   if (!c.domicilio) return "Falta el domicilio fiscal del cliente.";
   return null;
 }

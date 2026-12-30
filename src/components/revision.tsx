@@ -703,7 +703,7 @@ export function Revision({
         <>
           <Ficha
             d={datos}
-            guardada={importada}
+            sello={importada ? "Guardada" : undefined}
             notas={CAMPOS.flatMap((campo) =>
               notas(campo).map((n) => ({ campo, texto: n.texto })),
             )}

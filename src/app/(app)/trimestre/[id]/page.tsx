@@ -7,6 +7,7 @@ import { AccionTrimestre } from "@/components/cerrar-trimestre";
 import { Libro } from "@/components/libro";
 import { Talonario } from "@/components/talonario";
 import { CuentaIva } from "@/components/tira";
+import { pendiente } from "@/domain/factura";
 import { euros } from "@/domain/dinero";
 import { totales } from "@/domain/libro";
 import {
@@ -44,8 +45,9 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
   const { nueva } = await searchParams;
   const trimestres = listarTrimestres();
   const facturas = facturasDe(t.id);
-  const pendientes = facturas.filter((f) => f.estado !== "importada");
+  const pendientes = facturas.filter(pendiente);
   const guardadas = facturas.filter((f) => f.estado === "importada");
+  const anuladas = facturas.filter((f) => f.estado === "anulada");
   const primera = pendientes.find((f) => f.estado !== "leyendo");
   const cerrado = t.estado === "cerrado";
   const { repercutido, soportado, resultado } = totales(facturas);
@@ -157,6 +159,18 @@ export default async function PaginaTrimestre({ params, searchParams }: Props) {
         <section aria-labelledby="t-facturas">
           <h2 id="t-facturas">Facturas guardadas</h2>
           <Libro key={nueva} facturas={guardadas} nueva={nueva} />
+          {anuladas.length > 0 && (
+            <p className="nota">
+              Anuladas, no cuentan:{" "}
+              {anuladas.map((f, i) => (
+                <span key={f.id}>
+                  {i > 0 && ", "}
+                  <Link href={`/factura/${f.id}`}>{f.datos.numero}</Link>
+                </span>
+              ))}
+              .
+            </p>
+          )}
         </section>
 
         <section className="cierre" aria-label="Cierre del trimestre">

@@ -18,3 +18,5 @@ desktop.ini
 .vscode/
 .idea/
 .claude/
+*.p12
+*.pfx

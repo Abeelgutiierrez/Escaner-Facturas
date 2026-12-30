@@ -16,6 +16,18 @@ const simple = (s: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+/** Países de fuera de la UE, por orden alfabético y con su nombre en español. */
+const PAISES = (() => {
+  const nombre = new Intl.DisplayNames("es", { type: "region" });
+  const UE = "ATBEBGCYCZDEDKEEESFIFRGRHRHUIEITLTLULVMTNLPLPTROSESISK";
+  const dos = (s: string): string[] => s.match(/../g) ?? [];
+  return dos(
+    "ADAEAFAGAIALAMAOARASAUAWAZBABBBDBFBHBIBJBMBNBOBRBSBTBWBYBZCACDCFCGCHCICKCLCMCNCOCRCUCVDJDMDODZECEGERETFJFKFMFOGAGBGDGEGGGHGIGLGMGNGQGTGUGWGYHKHNHTIDILIMINIQIRISJEJMJOJPKEKGKHKIKMKNKPKRKWKYKZLALBLCLILKLRLSLYMAMCMDMEMGMHMKMLMMMNMOMRMSMUMVMWMXMYMZNANCNENGNINONPNRNZOMPAPEPFPGPHPKPRPSPWPYQARSRURWSASBSCSDSGSLSMSNSOSRSSSTSVSYSZTCTDTGTHTJTLTMTNTOTRTTTVTWTZUAUGUSUYUZVAVCVEVGVIVNVUWSXKYEZAZMZW",
+  )
+    .filter((c) => !dos(UE).includes(c))
+    .map((c) => ({ codigo: c, nombre: nombre.of(c) ?? c }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+})();
 const VACIO: Cliente = {
   id: null,
   nombre: "",
@@ -283,6 +295,22 @@ function FichaCliente({
           </select>
         </label>
       </div>
+      {c.origen === "fuera" && (
+        <label className="campo">
+          ¿Qué país?
+          <select
+            value={c.pais ?? ""}
+            onChange={(e) => cambiar({ pais: e.target.value || undefined })}
+          >
+            <option value="">Elige uno</option>
+            {PAISES.map((p) => (
+              <option key={p.codigo} value={p.codigo}>
+                {p.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="campo">
         Domicilio fiscal
         <input

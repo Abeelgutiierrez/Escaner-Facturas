@@ -9,12 +9,12 @@ import { fechaCorta } from "@/domain/trimestre";
 export function Ficha({
   d,
   notas = [],
-  guardada = false,
+  sello,
 }: {
   d: Datos;
   notas?: { campo: Campo; texto: string }[];
-  /** Lleva el sello de guardada. */
-  guardada?: boolean;
+  /** Lo que dice el sello: «Guardada» o «Anulada». */
+  sello?: string;
 }) {
   const filas: [Campo, string, string][] = [
     ["nombre", d.tipo === "emitida" ? "Cliente" : "Proveedor", d.nombre],
@@ -75,9 +75,9 @@ export function Ficha({
             <dt>{k}</dt>
             <dd>
               {v}
-              {guardada && campo === "fecha" && (
+              {sello && campo === "fecha" && (
                 <span className="sello" aria-hidden>
-                  Guardada
+                  {sello}
                 </span>
               )}
               {suyas.map((n, j) => (

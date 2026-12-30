@@ -1,59 +1,16 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { unzipSync } from "fflate";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
+import {
+  accesible,
+  cabeEnMovil,
+  capturas,
+  descargar,
+  entrar,
+  foto,
+  sinDesborde,
+} from "./ayudas";
 
-/** Con CAPTURAS=carpeta guarda una imagen de cada pantalla. */
-const capturas = process.env.CAPTURAS;
-const foto = async (page: Page, nombre: string) => {
-  if (capturas)
-    await page.screenshot({
-      path: `${capturas}/${nombre}.png`,
-      fullPage: true,
-    });
-};
-const accesible = async (page: Page) => {
-  // Al cambiar de página, Next.js deja el título vacío un instante.
-  await expect(page).toHaveTitle(/ANAX/);
-  // A medio aparecer, un diálogo no tiene su contraste final.
-  await page.evaluate(() =>
-    Promise.all(
-      document
-        .getAnimations()
-        .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
-        .map((a) => a.finished.catch(() => {})),
-    ).then(() => {}),
-  );
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .exclude("iframe")
-    .analyze();
-  expect(
-    violations.map(
-      (v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`,
-    ),
-  ).toEqual([]);
-};
-const sinDesborde = async (page: Page) =>
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    ),
-  ).toBeLessThanOrEqual(0);
-const descargar = async (page: Page, enlace: string) => {
-  const espera = page.waitForEvent("download");
-  await page.getByRole("link", { name: enlace }).click();
-  const d = await espera;
-  return {
-    nombre: d.suggestedFilename(),
-    datos: new Uint8Array(readFileSync(await d.path())),
-  };
-};
-const entrar = async (page: Page, clave = "clave-de-prueba") => {
-  await page.goto("/entrar");
-  await page.getByLabel("Contraseña", { exact: true }).fill(clave);
-  await page.getByRole("button", { name: "Entrar" }).click();
-};
 const EJEMPLOS = [
   "emitida-web.pdf",
   "emitida-tienda.pdf",
@@ -145,15 +102,6 @@ test("el negocio de ejemplo enseña la aplicación llena y se borra", async ({
 });
 
 /** Con la página llena, también cabe en un móvil estrecho. */
-const cabeEnMovil = async (page: Page, nombre: string) => {
-  const medida = page.viewportSize()!;
-  await page.setViewportSize({ width: 320, height: 640 });
-  await sinDesborde(page);
-  await page.setViewportSize({ width: 375, height: 812 });
-  await sinDesborde(page);
-  await foto(page, `${nombre}-movil`);
-  await page.setViewportSize(medida);
-};
 
 test("un gasto dudoso avisa antes de guardarse", async ({ page }) => {
   await entrar(page);

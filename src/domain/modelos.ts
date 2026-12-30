@@ -1,6 +1,11 @@
 import { esProfesional, type Perfil } from "./actividad";
 import { cuotaDe, redondear } from "./dinero";
-import { conInversion, type Datos, type Factura } from "./factura";
+import {
+  conInversion,
+  pendiente as porComprobar,
+  type Datos,
+  type Factura,
+} from "./factura";
 import { CATEGORIAS, clasificar, type Categoria } from "./gastos";
 import {
   baseDe,
@@ -549,7 +554,7 @@ function modelo130(
     avisos.push(
       `Este modelo suma todo el año y no hay facturas del ${faltan.map((n) => `${n}T`).join(" ni del ")}. Si trabajaste entonces, añádelas.`,
     );
-  if (delAnio.some((x) => x.facturas.some((f) => f.estado !== "importada")))
+  if (delAnio.some((x) => x.facturas.some(porComprobar)))
     avisos.push("Hay facturas sin comprobar: todavía no cuentan.");
 
   const eur = (n: string, valor: number): Casilla => ({ n, valor });

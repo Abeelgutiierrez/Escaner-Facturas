@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { Factura } from "@/domain/factura";
+import { pendiente, type Factura } from "@/domain/factura";
 import type { Guardados } from "@/domain/modelos";
 import type { Trimestre } from "@/domain/trimestre";
 import { carpetaDatos, db, negocio, rutaDocumento, rutaTrimestre } from "./db";
@@ -53,7 +53,7 @@ export function rutasEnCarpeta(facturas: Factura[]) {
 export function finalizarTrimestre(id: number, nombre: string): Trimestre {
   const t = trimestreAbierto(id);
   const facturas = facturasDe(id);
-  const pendientes = facturas.filter((f) => f.estado !== "importada").length;
+  const pendientes = facturas.filter(pendiente).length;
   if (pendientes)
     throw new ErrorUsuario(
       pendientes === 1

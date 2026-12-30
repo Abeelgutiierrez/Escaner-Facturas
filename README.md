@@ -18,6 +18,8 @@ También se pueden añadir facturas a mano, corregirlas, reabrir un trimestre, y
 
 En **Facturar** eliges un cliente guardado (o lo das de alta), escribes qué has hecho y ves la factura en papel mientras la rellenas. El número va solo, correlativo y sin saltos, y la fecha nunca es anterior a la de la última. Una factura hecha no se cambia ni se borra: se rectifica.
 
+Con **Verifactu** activado, cada factura lleva su código QR, se encadena con la anterior y se comunica a Hacienda en el momento. Ves si la ha aceptado y, si no, por qué. Lo activa quien instala: [cómo](docs/INSTALACION.md#verifactu).
+
 ## Dos planes
 
 - **Básico**: leer facturas, registro, Excel, carpeta del trimestre y hacer facturas.
@@ -77,7 +79,8 @@ Next.js, React y SQLite, en un solo proceso.
 
 - Prepara los modelos; no los presenta ni sustituye a un asesor fiscal. No calcula prorrata, recargo de equivalencia, módulos ni el modelo 349.
 - Las compras de más de 300 € se reparten por años a mano: la aplicación avisa, pero no lleva las amortizaciones.
-- **Verifactu**: las facturas que hace todavía no cumplen el Real Decreto 1007/2023 (registro encadenado, código QR y declaración responsable del fabricante). Hay que resolverlo antes de comercializar esa parte.
+- **Verifactu**: programado y probado contra una Hacienda simulada y los esquemas oficiales, pero **todavía no contra el entorno de pruebas de la Agencia Tributaria**, que exige un certificado real. Antes de vender hay que hacer esa prueba y firmar la declaración responsable. Solo funciona en modalidad VERI\*FACTU y con IVA: no admite IGIC, IPSI, facturas simplificadas ni exportaciones de bienes.
+- Con Verifactu, la factura lleva siempre la fecha del día. No se puede indicar aparte cuándo se hizo el trabajo.
 - Una factura por archivo. Si tiene varias páginas, súbela en PDF.
 
 © ANAX. Todos los derechos reservados. Ver [LICENSE](LICENSE).

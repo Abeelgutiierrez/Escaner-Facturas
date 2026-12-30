@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { euros, leerDecimal, paraCampo } from "@/domain/dinero";
 import {
+  CLASES,
   cuentaDe,
   faltaEn,
   faltaEnCliente,
@@ -44,6 +45,7 @@ export function Facturar({
   clientes,
   numeraciones,
   hoy,
+  verifactu,
   iva,
   retencion,
   rectifica,
@@ -53,6 +55,8 @@ export function Facturar({
   /** Por año: en enero aún se puede hacer una con fecha de diciembre. */
   numeraciones: Record<string, Numeracion & { libre: boolean }>;
   hoy: string;
+  /** Si las facturas se comunican a Hacienda. */
+  verifactu: "no" | "pruebas" | "real";
   /** Lo que suele llevar una factura de este negocio. */
   iva: Tipo;
   retencion: number;
@@ -87,6 +91,7 @@ export function Facturar({
   );
   const [ret, setRet] = useState(rectifica?.retencion ?? retencion);
   const [motivo, setMotivo] = useState("");
+  const [clase, setClase] = useState<keyof typeof CLASES>("R1");
   const [numeroPropio, setNumeroPropio] = useState<string | null>(null);
   const [intentado, setIntentado] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -106,7 +111,13 @@ export function Facturar({
     })),
     retencion: ret,
     ...(num.libre && numeroPropio ? { numero: numeroPropio } : {}),
-    ...(rectifica ? { rectifica: rectifica.id, motivo: motivo.trim() } : {}),
+    ...(rectifica
+      ? {
+          rectifica: rectifica.id,
+          motivo: motivo.trim(),
+          ...(verifactu === "no" ? {} : { clase }),
+        }
+      : {}),
   };
   const faltas = faltaEn(pedido, { hoy, desde: num.desde });
   const nota = (campo: CampoPedido) =>
@@ -171,6 +182,23 @@ export function Facturar({
               {fechaCorta(rectifica.fecha)}, de {rectifica.cliente.nombre}. Si
               solo cambia una parte, deja aquí la diferencia.
             </p>
+            {verifactu !== "no" && (
+              <label className="campo">
+                ¿Qué ha pasado?
+                <select
+                  value={clase}
+                  onChange={(e) =>
+                    setClase(e.target.value as keyof typeof CLASES)
+                  }
+                >
+                  {Object.entries(CLASES).map(([v, t]) => (
+                    <option key={v} value={v}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="campo">
               ¿Por qué la rectificas?
               <input
@@ -323,11 +351,14 @@ export function Facturar({
               value={fecha}
               min={num.desde ?? undefined}
               max={hoy}
+              readOnly={verifactu !== "no"}
               aria-invalid={nota("fecha") ? true : undefined}
               onChange={(e) => setFecha(e.target.value)}
             />
             {nota("fecha") ? (
               <span className="notas error">{nota("fecha")}</span>
+            ) : verifactu !== "no" ? (
+              <small>La de hoy: se comunica al hacerla.</small>
             ) : (
               num.desde && <small>Desde el {fechaCorta(num.desde)}</small>
             )}
@@ -372,6 +403,7 @@ export function Facturar({
         pedido={pedido}
         numero={numero}
         rectificada={rectifica}
+        verifactu={verifactu}
       />
       <Dialogo
         abierto={confirmando}
@@ -383,8 +415,13 @@ export function Facturar({
           <b>{euros(total)}</b>.
         </p>
         <p>
-          Al hacerla se guarda en Ingresos y ya no se cambia ni se borra. Si
-          luego ves un error, podrás rectificarla.
+          {verifactu === "no"
+            ? "Al hacerla se guarda en Ingresos"
+            : verifactu === "real"
+              ? "Al hacerla se envía a Hacienda, se guarda en Ingresos"
+              : "Es una prueba, sin validez. Al hacerla se envía al entorno de pruebas de Hacienda, se guarda en Ingresos"}{" "}
+          y ya no se cambia ni se borra. Si luego ves un error, podrás
+          rectificarla.
         </p>
         <footer>
           <button

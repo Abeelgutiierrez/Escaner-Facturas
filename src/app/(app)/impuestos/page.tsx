@@ -7,6 +7,7 @@ import { Cifra } from "@/components/cifra";
 import { Impreso } from "@/components/impreso";
 import { TablaSaldos } from "@/components/saldos";
 import { Talonario } from "@/components/talonario";
+import { pendiente } from "@/domain/factura";
 import { euros } from "@/domain/dinero";
 import type { Modelos } from "@/domain/modelos";
 import {
@@ -57,9 +58,7 @@ export default async function Impuestos({
     modelos["115"],
   ].sort((a, b) => Number(b.toca) - Number(a.toca));
   const pagar = orden.filter((m) => m.toca && m.resultado > 0);
-  const pendientes = facturasDe(t.id).filter(
-    (f) => f.estado !== "importada",
-  ).length;
+  const pendientes = facturasDe(t.id).filter(pendiente).length;
   return (
     <>
       <section className="franja">

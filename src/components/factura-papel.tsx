@@ -14,16 +14,26 @@ export function FacturaPapel({
   pedido: p,
   numero: n,
   rectificada,
+  verifactu,
 }: {
   emisor: Emisor;
   pedido: Pedido;
   numero: string;
   rectificada: { numero: string; fecha: string } | null;
+  verifactu: "no" | "pruebas" | "real";
 }) {
   const cuenta = cuentaDe(p);
   const falta = (texto: string) => <span className="hueco">{texto}</span>;
   return (
     <article className="hoja dientes factura-papel" aria-label="Así quedará">
+      {verifactu !== "no" && (
+        <div className="sitio-qr">
+          QR tributario:
+          <span>Sale al hacerla</span>
+          <b>VERI*FACTU</b>
+          {verifactu === "pruebas" && <b>Factura de prueba, sin validez</b>}
+        </div>
+      )}
       <header>
         <h2>{rectificada ? "Factura rectificativa" : "Factura"}</h2>
         <p>
@@ -103,6 +113,12 @@ export function FacturaPapel({
           (m) => (
             <p key={m}>{m}</p>
           ),
+        )}
+        {verifactu !== "no" && p.retencion > 0 && (
+          <p>
+            Importe comunicado a Hacienda, sin restar la retención:{" "}
+            {euros(cuenta.base + cuenta.iva)}.
+          </p>
         )}
         {emisor.pago && cuenta.total > 0 && <p>Forma de pago: {emisor.pago}</p>}
       </footer>

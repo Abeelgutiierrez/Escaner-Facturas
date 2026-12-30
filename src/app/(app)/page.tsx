@@ -6,7 +6,7 @@ import { NuevoTrimestre } from "@/components/nuevo-trimestre";
 import { Refrescar } from "@/components/refrescar";
 import { Subir } from "@/components/subir";
 import { euros } from "@/domain/dinero";
-import { totalCalculado, type Factura } from "@/domain/factura";
+import { pendiente, totalCalculado, type Factura } from "@/domain/factura";
 import { ivaDe, SITIO } from "@/domain/libro";
 import { fechaCorta } from "@/domain/trimestre";
 import { facturasDe } from "@/server/facturas";
@@ -29,7 +29,7 @@ export default async function Anadir({
   const actual = trimestreActual();
   const nombres = new Map(trimestres.map((t) => [t.id, t.nombre]));
   const todas = trimestres.flatMap((t) => facturasDe(t.id));
-  const pendientes = todas.filter((f) => f.estado !== "importada");
+  const pendientes = todas.filter(pendiente);
   const listas = pendientes.filter((f) => f.estado !== "leyendo");
   const ultimas = todas
     .filter((f) => f.estado === "importada")

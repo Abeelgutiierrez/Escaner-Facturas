@@ -4,15 +4,17 @@ import { ViewTransition } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Documento } from "@/components/documento";
+import { FacturaHacienda } from "@/components/factura-hacienda";
 import { Ficha } from "@/components/ficha";
 import { Refrescar } from "@/components/refrescar";
 import { Revision } from "@/components/revision";
-import { comprobar } from "@/domain/factura";
+import { comprobar, pendiente } from "@/domain/factura";
 import { SITIO } from "@/domain/libro";
 import { destinoDe } from "@/domain/trimestre";
 import { buscarFactura, contactos, facturasDe } from "@/server/facturas";
 import { esPremium, perfil } from "@/server/fiscal";
 import { exigirSesion } from "@/server/sesion";
+import { situacionDe } from "@/server/verifactu";
 import {
   listarTrimestres,
   trimestre,
@@ -43,7 +45,9 @@ export default async function PaginaFactura({
         x.id !== f.id && (x.estado === "por_revisar" || x.estado === "error"),
     );
   const cerrado = t.estado === "cerrado";
-  const importada = f.estado === "importada";
+  const importada = !pendiente(f);
+  const anulada = f.estado === "anulada";
+  const hacienda = f.emision && situacionDe(f);
   // Una sin guardar va al trimestre que se está haciendo, aunque se subiera en otro.
   const base = importada ? t : (trimestreActual() ?? t);
   const destino = destinoDe(f.datos, base, trimestres);
@@ -117,7 +121,17 @@ export default async function PaginaFactura({
             </div>
           ) : cerrado || f.emision ? (
             <div className="solo-leer">
-              <Ficha d={f.datos} guardada />
+              <Ficha d={f.datos} sello={anulada ? "Anulada" : "Guardada"} />
+              {hacienda && (
+                <FacturaHacienda
+                  id={f.id}
+                  numero={f.datos.numero}
+                  situacion={hacienda}
+                  anulada={anulada}
+                  espanol={f.datos.origen === "es"}
+                  puedeAnular={!anulada && !cerrado}
+                />
+              )}
               {rectificada && (
                 <p>
                   Rectifica la{" "}
@@ -128,11 +142,13 @@ export default async function PaginaFactura({
                 </p>
               )}
               <p className="nota">
-                {t.enviado
-                  ? "Su trimestre está enviado a Hacienda: solo se puede consultar."
-                  : cerrado
-                    ? "Su trimestre está finalizado: para corregirla, reábrelo."
-                    : "La has hecho aquí: no se cambia ni se borra. Si tiene un error, rectifícala."}
+                {anulada
+                  ? "Está anulada: no cuenta en tus ingresos y su número no se vuelve a usar."
+                  : t.enviado
+                    ? "Su trimestre está enviado a Hacienda: solo se puede consultar."
+                    : cerrado
+                      ? "Su trimestre está finalizado: para corregirla, reábrelo."
+                      : "La has hecho aquí: no se cambia ni se borra. Si tiene un error, rectifícala."}
               </p>
               <div className="fila-botones">
                 {f.archivo && (
@@ -144,7 +160,7 @@ export default async function PaginaFactura({
                     <Download size={18} aria-hidden /> Descargar
                   </a>
                 )}
-                {f.datos.tipo === "emitida" && (
+                {f.datos.tipo === "emitida" && !anulada && (
                   <Link
                     className="boton suave"
                     href={`/facturar?rectifica=${f.id}`}
