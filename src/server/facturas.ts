@@ -12,7 +12,7 @@ import {
   type Lectura,
 } from "@/domain/factura";
 import type { Emision } from "@/domain/emision";
-import { clasificar } from "@/domain/gastos";
+import { claseDe, type Recordada } from "@/domain/gastos";
 import {
   caducada,
   destinoDe,
@@ -126,6 +126,21 @@ export function contactos(): (Contacto & { tipo: Datos["tipo"] })[] {
        GROUP BY 1, 3 ORDER BY 2`,
     )
     .all() as (Contacto & { tipo: Datos["tipo"] })[];
+}
+
+/** Clase del último gasto de cada proveedor, del más reciente al más antiguo. */
+export function clasesRecordadas(): Recordada[] {
+  return db()
+    .prepare(
+      `SELECT datos ->> 'nif' AS nif, datos ->> 'nombre' AS nombre, datos ->> 'categoria' AS categoria, max(importada) AS cuando
+       FROM facturas WHERE estado = 'importada' AND datos ->> 'tipo' = 'recibida' AND datos ->> 'categoria' IS NOT NULL
+       GROUP BY 1, 2 ORDER BY cuando DESC`,
+    )
+    .all()
+    .map((r) => {
+      const { nif, nombre, categoria } = r as Recordada;
+      return { nif, nombre, categoria };
+    });
 }
 
 /* ── Subida ─────────────────────────────────────────────────────────────── */
@@ -303,7 +318,8 @@ export function importarFactura(id: string | null, g: Guardar): Factura {
     renta: recibida ? g.datos.renta : 100,
     dudoso: recibida && g.datos.dudoso,
     categoria: recibida
-      ? (g.datos.categoria ?? clasificar(g.datos.nombre))
+      ? (g.datos.categoria ??
+        claseDe(g.datos.nombre, g.datos.nif, clasesRecordadas()))
       : null,
   };
   const { errores } = comprobar(datos, {

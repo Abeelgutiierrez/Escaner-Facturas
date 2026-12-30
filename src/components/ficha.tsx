@@ -11,10 +11,13 @@ export function Ficha({
   notas = [],
   sello,
   trabajo,
+  recordada = false,
 }: {
   d: Datos;
   /** Cuándo se hizo el trabajo, si no fue el día de la factura. */
   trabajo?: string;
+  /** La clase de gasto es la que se eligió en la factura anterior de este proveedor. */
+  recordada?: boolean;
   notas?: { campo: Campo; texto: string }[];
   /** Lo que dice el sello: «Guardada» o «Anulada». */
   sello?: string;
@@ -43,11 +46,11 @@ export function Ficha({
       : []),
     ...(d.categoria
       ? [
-          ["tipo", "Clase de gasto", CATEGORIAS[d.categoria]] as [
-            Campo,
-            string,
-            string,
-          ],
+          [
+            "tipo",
+            "Clase de gasto",
+            `${CATEGORIAS[d.categoria]}${recordada ? ", como la última vez" : ""}`,
+          ] as [Campo, string, string],
         ]
       : []),
     ...(d.tipo === "recibida" &&

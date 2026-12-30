@@ -23,7 +23,7 @@ Con **Verifactu** activado, cada factura lleva su código QR, se encadena con la
 ## Dos planes
 
 - **Básico**: leer facturas, registro, Excel, carpeta del trimestre y hacer facturas.
-- **Premium**: además, según tu epígrafe del IAE, prepara los modelos **303, 130, 111 y 115** casilla a casilla, avisa de los gastos que Hacienda podría rechazar y saca las sumas y saldos del año.
+- **Premium**: además, según tu epígrafe del IAE, prepara los modelos **303, 130, 111 y 115** casilla a casilla, avisa de los gastos que Hacienda podría rechazar (si no conoce la tienda, te pregunta qué has comprado y lo recuerda) y saca las sumas y saldos del año.
 
 ![Impuestos](docs/impuestos.png)
 

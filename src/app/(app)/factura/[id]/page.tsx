@@ -11,7 +11,12 @@ import { Revision } from "@/components/revision";
 import { comprobar, pendiente } from "@/domain/factura";
 import { SITIO } from "@/domain/libro";
 import { codigo, contiene, destinoDe, periodoDe } from "@/domain/trimestre";
-import { buscarFactura, contactos, facturasDe } from "@/server/facturas";
+import {
+  buscarFactura,
+  clasesRecordadas,
+  contactos,
+  facturasDe,
+} from "@/server/facturas";
 import { esPremium, perfil } from "@/server/fiscal";
 import { exigirSesion } from "@/server/sesion";
 import { situacionDe } from "@/server/verifactu";
@@ -193,6 +198,7 @@ export default async function PaginaFactura({
               perfil={esPremium() ? perfil() : null}
               nifNegocio={negocio.nif}
               contactos={contactos()}
+              recordadas={clasesRecordadas()}
               siguiente={otras[0]?.id ?? null}
             />
           )}

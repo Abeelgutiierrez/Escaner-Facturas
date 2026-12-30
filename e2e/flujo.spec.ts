@@ -124,6 +124,73 @@ test("un gasto dudoso avisa antes de guardarse", async ({ page }) => {
   await expect(page.locator(".ficha")).toContainText("Gasto dudoso");
 });
 
+test("si no conoce la tienda, pregunta qué es y lo recuerda", async ({
+  page,
+}) => {
+  await entrar(page);
+  const escribir = async (nombre: string, numero: string) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: /escribirla a mano/ }).click();
+    await page.getByText("Un gasto").click();
+    await page.getByLabel("Nombre del proveedor").fill(nombre);
+    await page.getByLabel("Nº de factura").fill(numero);
+    await page.getByLabel("Fecha").fill("2026-11-10");
+    await page.getByLabel("Base imponible").fill("80");
+    await page.getByLabel("Porcentaje de IVA").fill("21");
+  };
+  const guardar = page.getByRole("button", { name: "Guardar", exact: true });
+  const clase = page.getByLabel("Clase de gasto");
+  const ventana = page.getByRole("dialog");
+
+  await escribir("Nordés Atlántico SL", "N-1");
+  await guardar.click();
+  await expect(ventana).toContainText("¿Qué has comprado?");
+  await accesible(page);
+  // Todas las teclas a la vista, sin tener que bajar.
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(
+    ventana.getByRole("button", { name: "Otra cosa" }),
+  ).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await foto(page, "46-clase-de-gasto");
+  await cabeEnMovil(page, "46-clase-de-gasto");
+  // Cerrar no guarda nada; con el teclado también se elige.
+  await page.keyboard.press("Escape");
+  await expect(ventana).toBeHidden();
+  await guardar.click();
+  await ventana.getByRole("button", { name: "Ropa" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(ventana).toContainText("¿Esta ropa es solo para trabajar?");
+  await ventana.getByRole("button", { name: /No deducirlo/ }).click();
+  await page.waitForURL(/guardada=/);
+
+  // La siguiente ya viene puesta: solo queda la duda.
+  await escribir("Nordés Atlántico SL", "N-2");
+  await expect(clase).toHaveValue("ropa");
+  await guardar.click();
+  await expect(ventana).toContainText("¿Esta ropa es solo para trabajar?");
+  await page.keyboard.press("Escape");
+
+  // Al escribir otro nombre, la clase cambia con él.
+  await page.getByLabel("Nombre del proveedor").fill("Bar");
+  await expect(clase).toHaveValue("comidas");
+  await page.getByLabel("Nombre del proveedor").fill("Barnices López SL");
+  await expect(clase).toHaveValue("");
+
+  // Corregir la de un proveedor conocido vale para la que está por comprobar.
+  await escribir("Taverna del Raval SL", "T-1");
+  await clase.selectOption("formacion");
+  await guardar.click();
+  await page.waitForURL(/guardada=/);
+  await page.locator(".pendientes a").filter({ hasText: "Taverna" }).click();
+  await expect(page.locator(".ficha")).toContainText(
+    "Cursos y libros, como la última vez",
+  );
+  await accesible(page);
+  await foto(page, "47-como-la-ultima-vez");
+  await cabeEnMovil(page, "47-como-la-ultima-vez");
+});
+
 test("los impuestos salen casilla a casilla", async ({ page }) => {
   await entrar(page);
   await page.getByRole("link", { name: "Impuestos", exact: true }).click();

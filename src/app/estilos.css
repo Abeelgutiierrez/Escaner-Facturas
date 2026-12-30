@@ -2104,6 +2104,34 @@ input:read-only:not([type="checkbox"]) {
 .opciones li:first-child small {
   color: var(--claro);
 }
+/* Las secciones de una caja registradora: una tecla por clase de gasto. */
+.clases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 11px 8px;
+}
+.clases li {
+  display: grid;
+}
+.clases button {
+  min-height: 48px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f4fa;
+  box-shadow: 0 4px 0 #b3bccd;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+.clases button:hover {
+  background: var(--x-suave);
+}
+.clases button:active {
+  box-shadow: 0 1px 0 #b3bccd;
+  transform: translateY(3px);
+}
 .fuentes {
   font-size: 15px;
 }

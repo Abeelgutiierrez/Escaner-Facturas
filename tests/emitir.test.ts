@@ -16,6 +16,7 @@ import { cerrarDb, db, guardarAjuste, rutaDocumento } from "@/server/db";
 import { emitirFactura, numeracionActual } from "@/server/emitir";
 import { crearExcel } from "@/server/excel";
 import {
+  clasesRecordadas,
   eliminarFactura,
   factura,
   facturasDe,
@@ -250,6 +251,32 @@ test("un trimestre enviado queda bloqueado del todo", () => {
   vi.stubEnv("PLAN", "premium");
   guardarPerfil({ ...PERFIL_VACIO, exenta: true });
   expect(calcularModelos().get(t.id)).toEqual(antes);
+});
+
+test("la clase de gasto se recuerda de una factura a la siguiente", () => {
+  const t = T(2);
+  const guardar = (datos: Partial<Datos>, id: string | null = null) =>
+    importarFactura(id, {
+      datos: { ...gasto, nombre: "Nordés SL", nif: "B12345674", ...datos },
+      trimestreId: t.id,
+    });
+  const a = guardar({ numero: "1", categoria: null });
+  expect(a.datos.categoria).toBeNull();
+  expect(clasesRecordadas()).toEqual([]);
+  guardar({ numero: "1", categoria: "publicidad" }, a.id);
+  expect(clasesRecordadas()).toEqual([
+    { nombre: "Nordés SL", nif: "B12345674", categoria: "publicidad" },
+  ]);
+  const b = guardar({ numero: "2", categoria: null });
+  expect(b.datos.categoria).toBe("publicidad");
+  // Manda la más reciente, y al borrarla vuelve la anterior.
+  db()
+    .prepare("UPDATE facturas SET importada = '2020-01-01' WHERE id = ?")
+    .run(a.id);
+  guardar({ numero: "2", categoria: "formacion" }, b.id);
+  expect(clasesRecordadas()[0].categoria).toBe("formacion");
+  eliminarFactura(b.id);
+  expect(clasesRecordadas()[0].categoria).toBe("publicidad");
 });
 
 test("gastos atrasados: al trimestre en curso y con cuatro años de margen", () => {

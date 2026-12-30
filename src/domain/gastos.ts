@@ -133,6 +133,31 @@ export function clasificar(nombre: string, texto = ""): Categoria | null {
   );
 }
 
+/** Clase del último gasto guardado de cada proveedor. */
+export type Recordada = { nombre: string; nif: string; categoria: Categoria };
+/** Lo que se eligió la última vez: por el NIF o, si alguna de las dos no lo lleva, por el nombre. */
+export function recordar(
+  nombre: string,
+  nif: string,
+  anteriores: Recordada[],
+): Categoria | null {
+  const id = normalizarNif(nif);
+  const n = simple(nombre).trim();
+  return (
+    (id && anteriores.find((a) => normalizarNif(a.nif) === id)?.categoria) ||
+    (n &&
+      anteriores.find((a) => (!id || !a.nif) && simple(a.nombre).trim() === n)
+        ?.categoria) ||
+    null
+  );
+}
+/** Clase de un gasto por su proveedor: manda lo que eligió la persona. */
+export const claseDe = (
+  nombre: string,
+  nif: string,
+  anteriores: Recordada[],
+): Categoria | null => recordar(nombre, nif, anteriores) ?? clasificar(nombre);
+
 /* ── De qué país viene ──────────────────────────────────────────────────── */
 
 export const ORIGENES = {

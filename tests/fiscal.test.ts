@@ -15,6 +15,7 @@ import {
 } from "@/domain/emision";
 import { datosVacios, type Datos, type Factura } from "@/domain/factura";
 import {
+  claseDe,
   clasificar,
   dudaDe,
   origenDe,
@@ -143,6 +144,22 @@ describe("gastos dudosos", () => {
     ])
       expect(clasificar(nombre!)).toBe(clase);
     expect(clasificar("Pérez SL", "Gasóleo A 40 litros")).toBe("combustible");
+  });
+  test("recuerda la clase que se eligió para cada proveedor", () => {
+    const antes = [
+      { nombre: "Nordés SL", nif: "B12345674", categoria: "ropa" },
+      { nombre: "Repsol", nif: "", categoria: "regalos" },
+    ] as const;
+    const clase = (nombre: string, nif = "") =>
+      claseDe(nombre, nif, [...antes]);
+    expect(clase("Otro nombre", "ES-B12345674")).toBe("ropa");
+    expect(clase("NORDES SL")).toBe("ropa");
+    // Mismo nombre y otro NIF: es otra empresa.
+    expect(clase("Nordés SL", "B76543214")).toBeNull();
+    // Lo que dijo la persona manda sobre el nombre.
+    expect(clase("Repsol", "A28559573")).toBe("regalos");
+    expect(clase("Cepsa")).toBe("combustible");
+    expect(clase("")).toBeNull();
   });
   test("la ropa: a una profesora se le avisa; a una estilista, no", () => {
     expect(dudaDe("ropa", 5000, profe)?.opciones[0]).toMatchObject({

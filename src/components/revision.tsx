@@ -31,14 +31,17 @@ import {
 import type { Perfil } from "@/domain/actividad";
 import {
   CATEGORIAS,
+  claseDe,
   clasificar,
   dudaDe,
   ORIGENES,
   origenDe,
+  recordar,
   repartoPropuesto,
   type Categoria,
   type Duda,
   type Origen,
+  type Recordada,
 } from "@/domain/gastos";
 import { baseDe, SITIO } from "@/domain/libro";
 import { nifValido } from "@/domain/nif";
@@ -49,6 +52,7 @@ import {
   type Trimestre,
 } from "@/domain/trimestre";
 import { api, ErrorApi, mensaje } from "@/lib/api";
+import { ClaseDeGasto } from "./clase-de-gasto";
 import { Dialogo } from "./dialogo";
 import { GastoDudoso } from "./gasto-dudoso";
 import { Ficha } from "./ficha";
@@ -108,6 +112,7 @@ export function Revision({
   trimestreId,
   nifNegocio,
   contactos,
+  recordadas,
   siguiente,
   perfil,
 }: {
@@ -121,6 +126,8 @@ export function Revision({
   nifNegocio: string;
   /** Clientes y proveedores anteriores, para no escribirlos otra vez. */
   contactos: { nombre: string; nif: string; tipo: TipoFactura }[];
+  /** Clase del último gasto de cada proveedor. */
+  recordadas: Recordada[];
   /** Siguiente factura por revisar. */
   siguiente: string | null;
   /** La actividad, para avisar de gastos dudosos. Nula en el plan Básico. */
@@ -128,7 +135,21 @@ export function Revision({
 }) {
   const router = useRouter();
   const formulario = useRef<HTMLFormElement>(null);
-  const [t, setT] = useState(() => aTexto(inicial));
+  const [t, setT] = useState(() => {
+    const texto = aTexto(inicial);
+    // Desde que se leyó puede haberse guardado otra factura del mismo proveedor.
+    const categoria =
+      inicial.tipo === "recibida" && factura?.estado !== "importada"
+        ? recordar(inicial.nombre, inicial.nif, recordadas)
+        : null;
+    if (!categoria || categoria === inicial.categoria) return texto;
+    const r = perfil && repartoPropuesto(categoria, baseDe(inicial), perfil);
+    return {
+      ...texto,
+      categoria,
+      ...(r ? { deducible: String(r.iva), renta: String(r.renta) } : {}),
+    };
+  });
   const [elegido, setElegido] = useState<number | null>(null);
   const [tocados, setTocados] = useState<Set<Campo>>(new Set());
   const [intentado, setIntentado] = useState(false);
@@ -147,6 +168,9 @@ export function Revision({
     ),
   );
   const [duda, setDuda] = useState<Duda | null>(null);
+  const [preguntaClase, setPreguntaClase] = useState(false);
+  // La clase puesta a mano no cambia al corregir el nombre o el NIF.
+  const [claseAMano, setClaseAMano] = useState(false);
   // Si la persona ya ha decidido cuánto se deduce, no se le vuelve a preguntar.
   const [decidido, setDecidido] = useState(false);
 
@@ -239,9 +263,19 @@ export function Revision({
     const r = repartoPropuesto(categoria, baseDe(datos), perfil);
     return { deducible: String(r.iva), renta: String(r.renta) };
   };
+  /** Lo que cambia en la clase al escribir otro proveedor. */
+  const claseSegun = (nombre: string, nif: string): Partial<Texto> => {
+    if (emitida || importada || claseAMano) return {};
+    const categoria = claseDe(nombre, nif, recordadas) ?? inicial.categoria;
+    return categoria === t.categoria
+      ? {}
+      : { categoria, ...reparto(categoria) };
+  };
   const ponerTipo = (tipo: TipoFactura) => {
     const { nombre, nif, origen } = cambiarTipo(datos, tipo, lectura);
-    const categoria = tipo === "recibida" ? clasificar(nombre) : null;
+    const categoria =
+      tipo === "recibida" ? claseDe(nombre, nif, recordadas) : null;
+    setClaseAMano(false);
     setElegido(null);
     cambiar("tipo", {
       tipo,
@@ -282,9 +316,14 @@ export function Revision({
     }
     // Lo que preguntaría un gestor antes de meter este gasto.
     if (perfil && !decidido && !respuesta && datos.tipo === "recibida") {
-      const clase = datos.categoria ?? clasificar(datos.nombre);
+      const clase =
+        datos.categoria ?? claseDe(datos.nombre, datos.nif, recordadas);
       const pregunta = dudaDe(clase, baseDe(datos), perfil);
       const yaEstaba = importada && clase === inicial.categoria;
+      if (!clase && !yaEstaba) {
+        setPreguntaClase(true);
+        return;
+      }
       if (pregunta && !yaEstaba) {
         setDuda(pregunta);
         return;
@@ -407,16 +446,12 @@ export function Revision({
               onChange={(e) => {
                 const nombre = e.target.value;
                 const c = deEsteTipo.find((x) => x.nombre === nombre);
-                const categoria =
-                  t.categoria ?? (emitida ? null : clasificar(nombre));
                 cambiar("nombre", {
                   nombre,
                   ...(c
                     ? { nif: c.nif, origen: origenDe(c.nif, c.nombre) }
                     : {}),
-                  ...(categoria !== t.categoria
-                    ? { categoria, ...reparto(categoria) }
-                    : {}),
+                  ...claseSegun(nombre, c?.nif ?? t.nif),
                 });
               }}
               {...marca("nombre")}
@@ -444,6 +479,7 @@ export function Revision({
                   cambiar("nif", {
                     nif,
                     ...(origen !== "es" || nifValido(nif) ? { origen } : {}),
+                    ...claseSegun(t.nombre, nif),
                   });
                 }}
                 {...marca("nif")}
@@ -559,6 +595,7 @@ export function Revision({
                 onChange={(e) => {
                   const categoria = (e.target.value ||
                     null) as Categoria | null;
+                  setClaseAMano(true);
                   cambiar("tipo", { categoria, ...reparto(categoria) });
                 }}
               >
@@ -704,6 +741,12 @@ export function Revision({
           <Ficha
             d={datos}
             sello={importada ? "Guardada" : undefined}
+            recordada={
+              !importada &&
+              !claseAMano &&
+              t.categoria !== clasificar(t.nombre) &&
+              t.categoria === recordar(t.nombre, t.nif, recordadas)
+            }
             notas={CAMPOS.flatMap((campo) =>
               notas(campo).map((n) => ({ campo, texto: n.texto })),
             )}
@@ -797,6 +840,35 @@ export function Revision({
           )}
         </div>
       </div>
+      <ClaseDeGasto
+        abierto={preguntaClase}
+        nombre={t.nombre}
+        alCerrar={() => setPreguntaClase(false)}
+        alElegir={(categoria) => {
+          const { iva, renta } = repartoPropuesto(
+            categoria,
+            baseDe(datos),
+            perfil!,
+          );
+          setPreguntaClase(false);
+          setClaseAMano(true);
+          setT((x) => ({
+            ...x,
+            categoria,
+            deducible: String(iva),
+            renta: String(renta),
+          }));
+          // Si esa clase es dudosa, se pregunta antes de guardar.
+          const pregunta = dudaDe(categoria, baseDe(datos), perfil!);
+          if (pregunta) setDuda(pregunta);
+          else
+            void guardar(Boolean(duplicada), {
+              categoria,
+              deducible: iva,
+              renta,
+            });
+        }}
+      />
       <GastoDudoso
         duda={duda}
         exenta={Boolean(perfil?.exenta)}
