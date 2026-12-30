@@ -132,6 +132,27 @@ export function destinoDe<T extends Trimestre>(
   const t = todos.find((x) => comparar(x, periodo) === 0) ?? null;
   return { periodo, trimestre: t, bloqueo: t && bloqueoDe(t) };
 }
+/**
+ * Dónde va una factura hecha aquí. El IVA nace cuando se hace el trabajo
+ * (artículo 75 de la Ley del IVA), así que manda esa fecha y no la de la
+ * factura. Si ese trimestre ya se envió a Hacienda, `tarde` dice cuál es: la
+ * factura hay que hacerla igual, y se queda en el de su fecha.
+ */
+export function destinoEmitida<T extends Trimestre>(
+  { fecha, trabajo }: { fecha: string; trabajo?: string },
+  todos: T[],
+): Destino<T> & { tarde: T | null } {
+  const de = (f: string) => {
+    const periodo = periodoDe(f);
+    const t = todos.find((x) => comparar(x, periodo) === 0) ?? null;
+    return { periodo, trimestre: t, bloqueo: t && bloqueoDe(t) };
+  };
+  const suyo = de(trabajo || fecha);
+  return suyo.trimestre?.enviado &&
+    comparar(suyo.periodo, periodoDe(fecha)) !== 0
+    ? { ...de(fecha), tarde: suyo.trimestre }
+    : { ...suyo, tarde: null };
+}
 export const bloqueoDe = (t: Trimestre) =>
   t.enviado
     ? `El ${codigo(t)} ya está enviado a Hacienda y no se puede tocar. Si falta esta factura, hay que presentar una declaración rectificativa.`

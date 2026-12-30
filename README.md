@@ -80,7 +80,7 @@ Next.js, React y SQLite, en un solo proceso.
 - Prepara los modelos; no los presenta ni sustituye a un asesor fiscal. No calcula prorrata, recargo de equivalencia, módulos ni el modelo 349.
 - Las compras de más de 300 € se reparten por años a mano: la aplicación avisa, pero no lleva las amortizaciones.
 - **Verifactu**: programado y probado contra una Hacienda simulada y los esquemas oficiales, pero **todavía no contra el entorno de pruebas de la Agencia Tributaria**, que exige un certificado real. Antes de vender hay que hacer esa prueba y firmar la declaración responsable. Solo funciona en modalidad VERI\*FACTU y con IVA: no admite IGIC, IPSI, facturas simplificadas ni exportaciones de bienes.
-- Con Verifactu, la factura lleva siempre la fecha del día. No se puede indicar aparte cuándo se hizo el trabajo.
+- Con Verifactu, la factura lleva siempre la fecha del día. Si el trabajo se hizo antes, se indica aparte y el IVA va a ese trimestre. Si ya está enviado a Hacienda, se queda en el de la factura y avisa: la corrección hay que presentarla fuera de la aplicación.
 - Una factura por archivo. Si tiene varias páginas, súbela en PDF.
 
 © ANAX. Todos los derechos reservados. Ver [LICENSE](LICENSE).

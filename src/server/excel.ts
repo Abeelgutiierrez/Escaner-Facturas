@@ -52,6 +52,7 @@ function libro(
   const recibida = tipo === "recibida";
   const nombre = recibida ? "IVA soportado" : "IVA repercutido";
   const hayInversion = datos.some((f) => f.inversion);
+  const hayTrabajo = datos.some((f) => f.factura.emision?.trabajo);
   const hayRecargo = datos.some((f) => f.factura.datos.recargo);
   const importe = (
     titulo: string,
@@ -76,6 +77,19 @@ function libro(
       ancho: 12,
       celda: (f) => ({ v: serie(f.factura.datos.fecha), s: "fecha" }),
     },
+    // Explica por qué hay una factura de enero en el cuarto trimestre.
+    ...(hayTrabajo
+      ? [
+          {
+            titulo: "Fecha operación",
+            ancho: 16,
+            celda: (f: Fila): Celda => ({
+              v: serie(f.factura.emision?.trabajo ?? f.factura.datos.fecha),
+              s: "fecha",
+            }),
+          },
+        ]
+      : []),
     {
       titulo: "Nº factura",
       ancho: 18,

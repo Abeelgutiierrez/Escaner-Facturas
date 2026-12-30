@@ -186,6 +186,18 @@ test("se hace una factura, no se puede tocar y se rectifica", async ({
   await page.getByLabel("Retención IRPF").selectOption("1500");
   const papel = page.getByRole("article", { name: "Así quedará" });
   await expect(papel).toContainText("1.060,00");
+  const otroDia = page.getByRole("button", { name: "El trabajo se hizo otro" });
+  await otroDia.click();
+  const trabajo = page.getByLabel("Fecha del trabajo", { exact: true });
+  await expect(trabajo).toBeFocused();
+  await trabajo.fill(`${new Date().getFullYear() - 1}-12-28`);
+  await expect(page.locator(".otro-dia")).toContainText("Va al 4T");
+  await expect(papel).toContainText("Fecha de operación 28/12/");
+  await accesible(page);
+  await foto(page, "44-otro-dia");
+  await cabeEnMovil(page, "44-otro-dia");
+  await page.getByRole("button", { name: "Quitar la fecha" }).click();
+  await expect(papel).not.toContainText("Fecha de operación");
   await accesible(page);
   await foto(page, "44-facturar");
   await cabeEnMovil(page, "44-facturar");

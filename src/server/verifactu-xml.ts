@@ -254,6 +254,9 @@ export function crearAlta(r: Alta): Hecho {
           ),
         ]
       : []),
+    ...(r.emision.trabajo
+      ? [e("FechaOperacion", fechaAeat(r.emision.trabajo))]
+      : []),
     e(
       "DescripcionOperacion",
       corto(r.emision.conceptos.map((c) => c.texto).join("; "), 500),

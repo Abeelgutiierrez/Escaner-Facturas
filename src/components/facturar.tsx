@@ -1,5 +1,5 @@
 "use client";
-import { FileCheck, Plus, X } from "lucide-react";
+import { CalendarDays, FileCheck, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -17,7 +17,14 @@ import {
   type Numeracion,
   type Pedido,
 } from "@/domain/emision";
-import { fechaCorta } from "@/domain/trimestre";
+import {
+  codigo,
+  comparar,
+  destinoEmitida,
+  fechaCorta,
+  periodoDe,
+  type Trimestre,
+} from "@/domain/trimestre";
 import { api, mensaje } from "@/lib/api";
 import { BuscadorClientes } from "./clientes";
 import { Dialogo } from "./dialogo";
@@ -45,6 +52,7 @@ export function Facturar({
   clientes,
   numeraciones,
   hoy,
+  trimestres,
   verifactu,
   iva,
   retencion,
@@ -55,6 +63,7 @@ export function Facturar({
   /** Por año: en enero aún se puede hacer una con fecha de diciembre. */
   numeraciones: Record<string, Numeracion & { libre: boolean }>;
   hoy: string;
+  trimestres: Trimestre[];
   /** Si las facturas se comunican a Hacienda. */
   verifactu: "no" | "pruebas" | "real";
   /** Lo que suele llevar una factura de este negocio. */
@@ -76,6 +85,8 @@ export function Facturar({
     rectifica?.cliente ?? null,
   );
   const [fecha, setFecha] = useState(hoy);
+  /** Nulo mientras el trabajo sea del mismo día que la factura. */
+  const [trabajo, setTrabajo] = useState<string | null>(null);
   const [lineas, setLineas] = useState<LineaTexto[]>(() =>
     (
       rectifica?.conceptos ?? [
@@ -103,6 +114,7 @@ export function Facturar({
   const pedido: Pedido = {
     cliente: cliente ?? SIN_CLIENTE,
     fecha,
+    ...(trabajo === null ? {} : { trabajo }),
     conceptos: lineas.map((l) => ({
       texto: l.texto.trim(),
       cantidad: leerDecimal(l.cantidad) ?? 0,
@@ -123,6 +135,18 @@ export function Facturar({
   const nota = (campo: CampoPedido) =>
     intentado ? faltas.find((f) => f.campo === campo)?.texto : undefined;
   const total = cuentaDe(pedido).total;
+  // A qué trimestre va, si el trabajo es de otro día.
+  const destino =
+    trabajo && !faltas.some((f) => f.campo === "trabajo" || f.campo === "fecha")
+      ? destinoEmitida({ fecha, trabajo }, trimestres)
+      : null;
+  const sitio = !destino
+    ? null
+    : destino.tarde
+      ? `El ${codigo(destino.tarde)} ya está enviado a Hacienda, así que se guarda en el ${codigo(destino.periodo)}. Pregunta a tu asesor si tienes que corregir lo que enviaste.`
+      : comparar(destino.periodo, periodoDe(fecha))
+        ? `Va al ${codigo(destino.periodo)}, el trimestre en que hiciste el trabajo.`
+        : null;
 
   const cambiarLinea = (i: number, x: Partial<LineaTexto>) =>
     setLineas((l) => l.map((y, j) => (j === i ? { ...y, ...x } : y)));
@@ -158,7 +182,7 @@ export function Facturar({
           e.preventDefault();
           setIntentado(true);
           setError("");
-          if (faltas.length)
+          if (faltas.length || destino?.bloqueo)
             setTimeout(() =>
               formulario.current
                 ?.querySelector<HTMLElement>('[aria-invalid="true"]')
@@ -383,6 +407,56 @@ export function Facturar({
           </label>
         </div>
 
+        {!rectifica &&
+          (trabajo === null ? (
+            <button
+              type="button"
+              className="enlace"
+              onClick={() => setTrabajo("")}
+            >
+              <CalendarDays size={16} aria-hidden /> El trabajo se hizo otro día
+            </button>
+          ) : (
+            <div className="otro-dia">
+              <label className="campo">
+                Fecha del trabajo
+                <input
+                  type="date"
+                  autoFocus
+                  value={trabajo}
+                  max={fecha}
+                  aria-invalid={
+                    nota("trabajo") || destino?.bloqueo ? true : undefined
+                  }
+                  onChange={(e) => setTrabajo(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="icono-boton"
+                aria-label="Quitar la fecha del trabajo"
+                onClick={() => setTrabajo(null)}
+              >
+                <X size={18} aria-hidden />
+              </button>
+              <p
+                className={
+                  nota("trabajo") || destino?.bloqueo
+                    ? "error"
+                    : destino?.tarde
+                      ? "aviso"
+                      : "nota"
+                }
+                role="status"
+              >
+                {nota("trabajo") ??
+                  destino?.bloqueo ??
+                  sitio ??
+                  "Si te pagaron por adelantado, pon el día del cobro."}
+              </p>
+            </div>
+          ))}
+
         <div className="barra-acciones">
           {error && (
             <p className="error" role="alert">
@@ -414,6 +488,7 @@ export function Facturar({
           Para <b>{cliente?.nombre}</b>, del {fechaCorta(fecha)}, por{" "}
           <b>{euros(total)}</b>.
         </p>
+        {sitio && <p>{sitio}</p>}
         <p>
           {verifactu === "no"
             ? "Al hacerla se guarda en Ingresos"

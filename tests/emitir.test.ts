@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { strFromU8, unzipSync } from "fflate";
 import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 import { PERFIL_VACIO } from "@/domain/actividad";
 import type { Pedido } from "@/domain/emision";
@@ -13,6 +14,7 @@ import {
 import { clientes, guardarCliente } from "@/server/clientes";
 import { cerrarDb, db, guardarAjuste, rutaDocumento } from "@/server/db";
 import { emitirFactura, numeracionActual } from "@/server/emitir";
+import { crearExcel } from "@/server/excel";
 import {
   eliminarFactura,
   factura,
@@ -159,6 +161,60 @@ test("no se emite en un trimestre finalizado o enviado", () => {
   expect(() => emitirFactura(pedido, HOY)).toThrow(/Reábrelo/);
   enviarTrimestre(t.id);
   expect(() => emitirFactura(pedido, HOY)).toThrow(/enviado/);
+  expect(facturasDe(t.id)).toHaveLength(1);
+});
+
+test("el IVA va al trimestre en que se hizo el trabajo", async () => {
+  const enero = { ...pedido, fecha: "2027-01-08", trabajo: "2026-12-28" };
+  const f = emitirFactura(enero, "2027-01-10");
+  const [t] = listarTrimestres();
+  expect(t).toMatchObject({ anio: 2026, numero: 4 });
+  expect(f).toMatchObject({
+    trimestreId: t.id,
+    datos: { numero: "2027-001", fecha: "2027-01-08" },
+    emision: { trabajo: "2026-12-28" },
+  });
+  // Al volver a leer el PDF, la fecha de la factura es la de siempre.
+  const r = await leerLocal(
+    fs.readFileSync(rutaDocumento(f.archivo!)),
+    "application/pdf",
+    { nombre: "Marina Soler Vidal", nif: "12345678Z" },
+  );
+  expect(r).toMatchObject({ numero: "2027-001", fecha: "2027-01-08" });
+  const excel = strFromU8(
+    unzipSync(crearExcel(t, { nombre: "Marina", nif: "12345678Z" }, [f]))[
+      "xl/worksheets/sheet2.xml"
+    ],
+  );
+  expect(excel).toContain("Fecha operación");
+
+  // El mismo día no se apunta aparte.
+  const igual = { ...enero, trabajo: enero.fecha };
+  expect(emitirFactura(igual, "2027-01-10").emision?.trabajo).toBeUndefined();
+  for (const [trabajo, motivo] of [
+    ["2027-01-09", /posterior a la factura/],
+    ["2021-12-28", /4 años/],
+    ["", /Pon el día/],
+    ["2026-02-31", /Pon el día/],
+  ] as const)
+    expect(() => emitirFactura({ ...enero, trabajo }, "2027-01-10")).toThrow(
+      motivo,
+    );
+});
+
+test("si el trimestre del trabajo está finalizado se reabre; si está enviado, va al de la factura", () => {
+  const t = T(4);
+  const enero = { ...pedido, fecha: "2027-01-08", trabajo: "2026-12-28" };
+  emitirFactura({ ...pedido, fecha: "2026-12-01" }, "2026-12-01");
+  finalizarTrimestre(t.id, "Cuarto");
+  expect(() => emitirFactura(enero, "2027-01-10")).toThrow(/Reábrelo/);
+  enviarTrimestre(t.id);
+  const f = emitirFactura(enero, "2027-01-10");
+  expect(listarTrimestres().find((x) => x.id === f.trimestreId)).toMatchObject({
+    anio: 2027,
+    numero: 1,
+  });
+  expect(f.emision?.trabajo).toBe("2026-12-28");
   expect(facturasDe(t.id)).toHaveLength(1);
 });
 

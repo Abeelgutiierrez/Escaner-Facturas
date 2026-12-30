@@ -38,6 +38,8 @@ export type Concepto = z.infer<typeof ConceptoSchema>;
 export const PedidoSchema = z.object({
   cliente: ClienteSchema,
   fecha: z.string().max(10),
+  /** Cuándo se hizo el trabajo o se cobró por adelantado, si no fue el día de la factura. */
+  trabajo: z.string().max(10).optional(),
   conceptos: z.array(ConceptoSchema).min(1).max(40),
   /** Retención de IRPF en centésimas de punto. */
   retencion: z.number().int().min(0).max(4700),
@@ -78,6 +80,8 @@ export type Emision = {
     clase?: keyof typeof CLASES;
   } | null;
   menciones: string[];
+  /** Fecha de operación, solo si no es la de la factura (artículo 6.1.i del Reglamento de facturación). */
+  trabajo?: string;
   /** Solo si se comunica a Hacienda: la dirección que lleva el código QR. */
   verifactu?: { entorno: "pruebas" | "real"; url: string };
 };
@@ -131,7 +135,7 @@ export function mencionesDe(
 }
 
 export type CampoPedido =
-  "cliente" | "fecha" | "conceptos" | "numero" | "motivo";
+  "cliente" | "fecha" | "trabajo" | "conceptos" | "numero" | "motivo";
 /** Lo que falta para poder emitirla. */
 export function faltaEn(
   p: Pedido,
@@ -148,6 +152,20 @@ export function faltaEn(
       campo: "fecha",
       texto: `La última factura es del ${fechaCorta(desde)}. Esta no puede ser anterior.`,
     });
+  if (p.trabajo !== undefined) {
+    if (!fechaReal(p.trabajo))
+      e.push({ campo: "trabajo", texto: "Pon el día o quítalo." });
+    else if (p.trabajo > p.fecha)
+      e.push({
+        campo: "trabajo",
+        texto: "No puede ser posterior a la factura.",
+      });
+    else if (Number(p.fecha.slice(0, 4)) - Number(p.trabajo.slice(0, 4)) > 4)
+      e.push({
+        campo: "trabajo",
+        texto: "Hace más de 4 años. Revisa el año.",
+      });
+  }
   if (p.conceptos.some((c) => !c.texto || !c.cantidad))
     e.push({
       campo: "conceptos",

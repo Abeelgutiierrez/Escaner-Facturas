@@ -266,6 +266,27 @@ describe("hacer facturas", () => {
       n: 0,
     });
   });
+  test("la fecha del trabajo va en el registro, también al corregirlo", async () => {
+    const anio = Number(HOY.slice(0, 4)) - 1;
+    const f = hacer({
+      trabajo: `${anio}-12-28`,
+      cliente: { ...pedido.cliente, nif: "B99999997" },
+    });
+    hacer();
+    await enviar();
+    await enviar();
+    reenviarFactura(f.id, true);
+    await enviar();
+    const [alta, otra] = registrosDe(f.id);
+    for (const r of [alta, otra])
+      expect(r.xml).toContain(
+        `</sf:TipoFactura><sf:FechaOperacion>28-12-${anio}</sf:FechaOperacion><sf:DescripcionOperacion>`,
+      );
+    expect(alta.fecha).toBe(HOY);
+    expect(hacienda.envios.join().match(/FechaOperacion>\d/g)).toHaveLength(2);
+    expect(comprobarCadena("pruebas").malos).toEqual([]);
+  });
+
   test("con fecha de otro día no se puede", () => {
     const ayer = hoyEnMadrid(new Date(Date.now() - 86_400_000));
     expect(() => hacer({ fecha: ayer })).toThrow("fecha de hoy");

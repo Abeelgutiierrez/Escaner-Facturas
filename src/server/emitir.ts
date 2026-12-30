@@ -13,12 +13,7 @@ import {
   type Pedido,
 } from "@/domain/emision";
 import { datosVacios, type Datos, type Factura } from "@/domain/factura";
-import {
-  bloqueoDe,
-  hoyEnMadrid,
-  periodoDe,
-  comparar,
-} from "@/domain/trimestre";
+import { destinoEmitida, hoyEnMadrid } from "@/domain/trimestre";
 import { carpetaDatos, db, negocio, rutaDocumento } from "./db";
 import { ErrorUsuario } from "./errores";
 import { clave, factura } from "./facturas";
@@ -92,6 +87,11 @@ export function emitirFactura(
         const num = numeracionActual(anio, Boolean(original));
         const [falta] = faltaEn(p, { hoy, desde: num.desde });
         if (falta) throw new ErrorUsuario(falta.texto, 422);
+        if (original && p.trabajo)
+          throw new ErrorUsuario(
+            "Una rectificativa no lleva fecha del trabajo.",
+            422,
+          );
         if (!original && cuentaDe(p).base < 0)
           throw new ErrorUsuario(
             "El importe es negativo. Para devolver dinero, rectifica la factura original.",
@@ -116,13 +116,13 @@ export function emitirFactura(
           });
         }
         const numero = numeroDe(num);
-        const periodo = periodoDe(p.fecha);
-        const existe = listarTrimestres().find(
-          (t) => comparar(t, periodo) === 0,
+        const trabajo = p.trabajo === p.fecha ? undefined : p.trabajo;
+        const destino = destinoEmitida(
+          { fecha: p.fecha, trabajo },
+          listarTrimestres(),
         );
-        const bloqueo = existe && bloqueoDe(existe);
-        if (bloqueo) throw new ErrorUsuario(bloqueo, 409);
-        const t = existe ?? trimestreDelPeriodo(periodo);
+        if (destino.bloqueo) throw new ErrorUsuario(destino.bloqueo, 409);
+        const t = destino.trimestre ?? trimestreDelPeriodo(destino.periodo);
 
         const cliente = guardarCliente(p.cliente);
         const cuenta = cuentaDe(p);
@@ -147,6 +147,7 @@ export function emitirFactura(
             clase: p.clase ?? "R4",
           },
           menciones: mencionesDe(p, original && original.datos),
+          ...(trabajo ? { trabajo } : {}),
         };
         const datos: Datos = {
           ...datosVacios("emitida"),

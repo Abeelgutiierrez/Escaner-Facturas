@@ -1,6 +1,6 @@
 {
   "name": "anax-facturas",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "ANAX Facturas: escanea facturas y rellena solo el Excel de IVA de cada trimestre.",
   "private": true,
   "license": "UNLICENSED",

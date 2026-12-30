@@ -10,8 +10,11 @@ export function Ficha({
   d,
   notas = [],
   sello,
+  trabajo,
 }: {
   d: Datos;
+  /** Cuándo se hizo el trabajo, si no fue el día de la factura. */
+  trabajo?: string;
   notas?: { campo: Campo; texto: string }[];
   /** Lo que dice el sello: «Guardada» o «Anulada». */
   sello?: string;
@@ -21,6 +24,15 @@ export function Ficha({
     ["nif", "NIF", d.nif || "Sin NIF"],
     ["numero", "Número", d.numero],
     ["fecha", "Fecha", fechaCorta(d.fecha)],
+    ...(trabajo
+      ? [
+          ["tipo", "Fecha del trabajo", fechaCorta(trabajo)] as [
+            Campo,
+            string,
+            string,
+          ],
+        ]
+      : []),
     ...d.lineas.map((l): [Campo, string, string] => [
       "lineas",
       `IVA ${porcentaje(l.tipo ?? 0)}`,

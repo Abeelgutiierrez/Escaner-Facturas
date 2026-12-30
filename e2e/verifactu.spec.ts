@@ -177,3 +177,34 @@ test("anular, comprobar, descargar y declaración responsable", async ({
   await foto(page, "69-declaracion");
   await cabeEnMovil(page, "69-declaracion");
 });
+
+test("un trabajo de otro trimestre va al suyo", async ({ page }) => {
+  await entrar(page);
+  await facturar(page, "alborada");
+  // En el móvil, la barra fija de abajo no puede tapar el campo.
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.getByRole("button", { name: "El trabajo se hizo otro" }).click();
+  const trabajo = page.getByLabel("Fecha del trabajo", { exact: true });
+  await expect
+    .poll(() =>
+      trabajo.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return e.contains(
+          document.elementFromPoint(r.x + r.width / 2, r.bottom - 4),
+        );
+      }),
+    )
+    .toBe(true);
+  if (capturas) await page.screenshot({ path: `${capturas}/71-movil.png` });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await trabajo.fill(`${new Date().getFullYear() - 1}-12-28`);
+  await hacerla(page);
+  await expect(page.locator(".hecha")).toContainText("Cuarto trimestre");
+  await expect(page.locator(".ficha")).toContainText("Fecha del trabajo28/12/");
+  await page.waitForTimeout(capturas ? 1500 : 0);
+  await accesible(page);
+  await foto(page, "70-otro-trimestre");
+  await cabeEnMovil(page, "70-otro-trimestre");
+  const pdf = await descargar(page, "Descargar");
+  if (capturas) writeFileSync(`${capturas}/trabajo.pdf`, pdf.datos);
+});

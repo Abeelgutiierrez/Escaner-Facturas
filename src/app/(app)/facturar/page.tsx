@@ -72,6 +72,7 @@ export default async function PaginaFacturar({
           ]),
         )}
         hoy={hoy}
+        trimestres={listarTrimestres()}
         verifactu={modo()}
         iva={p.exenta ? 0 : 2100}
         retencion={ultima ? retencionDe(ultima) : esProfesional(p) ? 1500 : 0}

@@ -39,6 +39,13 @@ export function FacturaPapel({
         <p>
           <b>Número {n}</b>
           Fecha {p.fecha ? fechaCorta(p.fecha) : falta("sin poner")}
+          {p.trabajo !== undefined && p.trabajo !== p.fecha && (
+            <>
+              <br />
+              Fecha de operación{" "}
+              {p.trabajo ? fechaCorta(p.trabajo) : falta("sin poner")}
+            </>
+          )}
         </p>
       </header>
       <div className="partes">

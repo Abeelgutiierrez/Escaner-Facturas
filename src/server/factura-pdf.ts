@@ -150,7 +150,13 @@ export function crearPdf(e: Emision, d: Datos): Buffer {
     derecha: true,
     alto: y + 4,
   });
-  y += 46;
+  if (e.trabajo)
+    escribir(`Fecha de operación ${fechaCorta(e.trabajo)}`, DERECHA, {
+      cuerpo: 11,
+      derecha: true,
+      alto: y + 20,
+    });
+  y += e.trabajo ? 58 : 46;
 
   // Emisor y cliente, uno al lado del otro.
   const mitad = (DERECHA - MARGEN) / 2;

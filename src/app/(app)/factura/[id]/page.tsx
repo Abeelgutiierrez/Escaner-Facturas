@@ -10,7 +10,7 @@ import { Refrescar } from "@/components/refrescar";
 import { Revision } from "@/components/revision";
 import { comprobar, pendiente } from "@/domain/factura";
 import { SITIO } from "@/domain/libro";
-import { destinoDe } from "@/domain/trimestre";
+import { codigo, contiene, destinoDe, periodoDe } from "@/domain/trimestre";
 import { buscarFactura, contactos, facturasDe } from "@/server/facturas";
 import { esPremium, perfil } from "@/server/fiscal";
 import { exigirSesion } from "@/server/sesion";
@@ -121,7 +121,11 @@ export default async function PaginaFactura({
             </div>
           ) : cerrado || f.emision ? (
             <div className="solo-leer">
-              <Ficha d={f.datos} sello={anulada ? "Anulada" : "Guardada"} />
+              <Ficha
+                d={f.datos}
+                sello={anulada ? "Anulada" : "Guardada"}
+                trabajo={f.emision?.trabajo}
+              />
               {hacienda && (
                 <FacturaHacienda
                   id={f.id}
@@ -132,6 +136,15 @@ export default async function PaginaFactura({
                   puedeAnular={!anulada && !cerrado}
                 />
               )}
+              {f.emision?.trabajo &&
+                !contiene(t, f.emision.trabajo) &&
+                !anulada && (
+                  <p className="aviso">
+                    El trabajo es del {codigo(periodoDe(f.emision.trabajo))},
+                    que ya estaba enviado a Hacienda. Pregunta a tu asesor si
+                    tienes que corregir lo que enviaste.
+                  </p>
+                )}
               {rectificada && (
                 <p>
                   Rectifica la{" "}

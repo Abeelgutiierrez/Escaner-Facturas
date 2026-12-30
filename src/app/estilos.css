@@ -3093,3 +3093,16 @@ button.casilla:hover {
   font-weight: 600;
   cursor: pointer;
 }
+.otro-dia {
+  display: grid;
+  grid-template-columns: minmax(0, 210px) auto;
+  align-items: end;
+  gap: 8px;
+}
+.otro-dia > p {
+  grid-column: 1 / -1;
+}
+/* Que la barra fija de abajo no tape el campo ni lo que dice. */
+.otro-dia input {
+  scroll-margin-bottom: 190px;
+}
