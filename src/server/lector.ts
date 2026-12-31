@@ -257,6 +257,9 @@ const nombreSimple = (s: string) =>
 export function decidirTipo(emisor: Parte, receptor: Parte, negocio: Contacto) {
   const nif = normalizarNif(negocio.nif);
   const es = (p: Parte) => Boolean(nif) && normalizarNif(p.nif) === nif;
+  // Solo se ve el NIF del negocio: puede ser quien cobra o quien paga.
+  if (es(emisor) && !receptor.nif && !receptor.nombre)
+    return { tipo: "emitida", seguro: false } as const;
   if (es(emisor) !== es(receptor))
     return { tipo: es(emisor) ? "emitida" : "recibida", seguro: true } as const;
   const propio = nombreSimple(negocio.nombre);
@@ -304,6 +307,10 @@ export function interpretar(
   if (r.varias_facturas)
     avisos.push(
       "Este archivo parece contener varias facturas. Sube cada una por separado.",
+    );
+  if (/\b(igic|ipsi)\b/.test(texto))
+    avisos.push(
+      "Lleva IGIC o IPSI, que no son IVA. Pregunta a tu asesoría antes de guardarla.",
     );
   if (r.otra_moneda)
     avisos.push(

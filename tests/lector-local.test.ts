@@ -90,6 +90,94 @@ const pagina = (texto: string): Trozo[] =>
     .filter((t) => t.texto);
 
 describe("casos difíciles", () => {
+  // Diseños vistos en facturas de otros, con datos inventados.
+  test("recibo de la luz con IGIC, varias fechas y números que no son el suyo", () => {
+    const r = leerTexto(
+      [
+        ...pagina(`Hoja número 1/2
+IMPORTE FACTURA: 123,28 €
+Nº factura: ZX5550001 emitida el 24 de noviembre de 2026
+Periodo de consumo: 23/10/2026 a 22/11/2026
+Fecha de cargo: 27 de noviembre de 2026
+Fecha final del contrato: 22/11/2027
+Titular del contrato: Ada Prueba NIF: 12345678Z
+Nº de contrato: 99887766
+Impuesto electricidad | 5,1127 % | 5,16 €
+IGIC reducido | 7% s/ 105,00 | 7,35 €
+IGIC normal | 15% s/ 9,50 | 1,43 €
+TOTAL IMPORTE FACTURA | 123,28 €`),
+        {
+          texto:
+            "LUZ INVENTADA SL. Inscrita en el Registro Mercantil, hoja número M-55555. CIF B12345674",
+          x: 0,
+          y: 0,
+          ancho: 90,
+          alto: 1,
+          pagina: 101,
+        },
+      ],
+      { nombre: "Ada Prueba", nif: "12345678Z" },
+    );
+    expect(r).toMatchObject({
+      emisor: { nombre: "LUZ INVENTADA SL", nif: "B12345674" },
+      numero: "ZX5550001",
+      fecha: "2026-11-24",
+      lineas: [
+        { base: 950, tipo: 1500, cuota: 143 },
+        { base: 10500, tipo: 700, cuota: 735 },
+      ],
+      total: 12328,
+      dudas: [],
+    });
+  });
+  test("importes sin céntimos y suma que no sale: respeta la base y avisa", () => {
+    const con = (total: string) =>
+      leerTexto(
+        pagina(`Ada Inventada
+NIF: 12345678Z
+Factura nº: 7
+Fecha: 17/04/2026
+BASE IMPONIBLE: | 1.451 €
+IVA (21 %): | 304,71 €
+IRPF (- 15 %): | -217,65 €
+TOTAL: | €${total}`),
+        { nombre: "Otro", nif: "B00022152" },
+      );
+    expect(con("1.538,06")).toMatchObject({
+      lineas: [{ base: 145100, tipo: 2100, cuota: 30471 }],
+      retencion: 21765,
+      total: 153806,
+      // Una persona sin «SL» detrás: el nombre siempre se pide mirar.
+      dudas: ["nombre"],
+    });
+    const mal = con("1.638,06");
+    expect(mal.lineas).toEqual([{ base: 145100, tipo: 2100, cuota: 30471 }]);
+    expect(mal.dudas).toEqual(expect.arrayContaining(["lineas", "total"]));
+  });
+  test("abono con el signo delante del símbolo", () => {
+    expect(importes("-€1.234,56 y - € 10,00 y -1.451 €")).toEqual([
+      -123456, -1000, -145100,
+    ]);
+    // Un precio por kilovatio o un número largo no son importes.
+    expect(importes("12 €/mes, 145222 €, 0,1128 €")).toEqual([]);
+  });
+  test("fechas de fuera", () => {
+    expect(leerFecha("03/20/2026")).toBe("2026-03-20");
+    expect(leerFecha("August 3 , 2026")).toBe("2026-08-03");
+    expect(leerFecha("7. Mai 2026")).toBe("2026-05-07");
+    expect(leerFecha("02 Juillet 2026")).toBe("2026-07-02");
+    expect(leerFecha("27/12/20XX")).toBeNull();
+  });
+  test("una proforma no es una factura", () => {
+    const r = leerTexto(
+      pagina(`Factura proforma
+Ada Inventada
+NIF: 12345678Z
+TOTAL | 121,00 €`),
+      { nombre: "Otro", nif: "B00022152" },
+    );
+    expect(r.es_factura).toBe(false);
+  });
   test("ticket con «IVA incluido» y sin desglose: calcula la base y avisa", () => {
     const r = leerTexto(
       pagina(`Bar Pepe

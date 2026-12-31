@@ -13,6 +13,7 @@ import {
   type TextoLeido,
   type Trozo,
 } from "@/domain/texto-factura";
+import { normalizarNif } from "@/domain/nif";
 import { ErrorUsuario } from "./errores";
 
 /**
@@ -28,6 +29,10 @@ const PASADAS = [
 ];
 type Pasada = (typeof PASADAS)[number];
 const LADO_PDF = 2200;
+/** Por debajo de esta seguridad (de 0 a 100), una palabra puede estar mal leída. */
+const SEGURA = 80;
+/** El texto del margen se guarda como si fuera otra página. */
+const MARGEN = 100;
 const REPOSO = 60_000;
 
 export async function leerLocal(
@@ -38,7 +43,18 @@ export async function leerLocal(
 ): Promise<TextoLeido> {
   const lecturas: TextoLeido[] = [];
   let hayTexto = false;
-  for await (const texto of textos(contenido, mime)) {
+  // En un PDF con texto, dibujarlo y reconocerlo solo ayuda si el NIF o el total
+  // están dentro de una imagen (un logotipo o un pie de página).
+  const falta = () =>
+    !lecturas.length ||
+    lecturas.every(
+      (l) =>
+        l.total === null ||
+        ![l.emisor, l.receptor].some(
+          (p) => p.nif && normalizarNif(p.nif) !== normalizarNif(negocio.nif),
+        ),
+    );
+  for await (const texto of textos(contenido, mime, falta)) {
     hayTexto ||= texto.length > 0;
     if (texto.length) lecturas.push(leerTexto(texto, negocio, conocidos));
     if (lecturas.some((l) => !l.dudas.length)) break;
@@ -49,17 +65,31 @@ export async function leerLocal(
 const ILEGIBLE =
   "No se distingue ningún texto. Haz otra foto con más luz y la factura entera, o rellena los datos a mano.";
 
+const CON_CLAVE =
+  "Este PDF tiene contraseña. Ábrelo, guárdalo sin ella y vuelve a subirlo.";
+
 /** El texto de un PDF o, si es una imagen, el de cada pasada de reconocimiento. */
 async function* textos(
   contenido: Buffer,
   mime: string,
+  falta: () => boolean,
 ): AsyncGenerator<Trozo[]> {
   let paginas: { imagen: Lienzo; pagina: number }[];
   let texto: Trozo[] = [];
   if (mime === "application/pdf")
     ({ paginas, texto } = await abrirPdf(contenido));
   else paginas = [{ imagen: await loadImage(contenido), pagina: 1 }];
-  if (!paginas.length) return yield texto;
+  if (!paginas.length) {
+    yield texto;
+    if (!falta()) return;
+    const { paginas: dibujadas } = await abrirPdf(contenido, true);
+    const salida: Trozo[] = [];
+    for (const { imagen, pagina } of dibujadas)
+      salida.push(
+        ...(await textoDeImagen(imagen, pagina, PASADAS[2], 0)).trozos,
+      );
+    return yield salida;
+  }
   const giros = new Map<number, Giro>();
   for (const pasada of PASADAS) {
     const salida = [...texto];
@@ -72,7 +102,8 @@ async function* textos(
   }
 }
 
-async function abrirPdf(contenido: Buffer) {
+/** Con «dibujar», la primera página se trata como una foto aunque tenga texto. */
+async function abrirPdf(contenido: Buffer, dibujar = false) {
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const tarea = getDocument({
     data: new Uint8Array(contenido),
@@ -81,15 +112,48 @@ async function abrirPdf(contenido: Buffer) {
     useSystemFonts: true,
   });
   try {
-    const doc = await tarea.promise;
+    const doc = await tarea.promise.catch((e: Error) => {
+      if (e.name === "PasswordException") throw new ErrorUsuario(CON_CLAVE);
+      throw e;
+    });
     const texto: Trozo[] = [];
     const paginas: { imagen: Lienzo; pagina: number }[] = [];
-    for (let n = 1; n <= Math.min(doc.numPages, MAX_PAGINAS); n++) {
+    // En una factura muy larga, los datos están al principio y el total al final.
+    const hasta = dibujar ? 1 : MAX_PAGINAS;
+    const leidas = Array.from(
+      { length: Math.min(doc.numPages, hasta) },
+      (_, i) =>
+        !dibujar && doc.numPages > hasta && i >= hasta - 2
+          ? doc.numPages - (hasta - 1 - i)
+          : i + 1,
+    );
+    for (const n of leidas) {
       const pagina = await doc.getPage(n);
       const alto = pagina.getViewport({ scale: 1 }).height;
       const { items } = await pagina.getTextContent();
-      const trozos = items.flatMap((i) =>
-        "str" in i && i.str.trim()
+      const escritos = items.filter((i) => "str" in i);
+      // El texto en vertical del margen (registro mercantil y CIF) va aparte,
+      // para que no se mezcle con los renglones que cruza.
+      const vertical = (t: number[]) => Math.abs(t[1]) > Math.abs(t[0]);
+      const margen = escritos
+        .filter((i) => i.str.trim() && vertical(i.transform))
+        .sort(
+          (a, b) =>
+            a.transform[4] - b.transform[4] || a.transform[5] - b.transform[5],
+        )
+        .map((i) => i.str.trim())
+        .join(" ");
+      if (margen.length > 20)
+        texto.push({
+          texto: margen,
+          x: 0,
+          y: 0,
+          ancho: margen.length,
+          alto: 1,
+          pagina: n + MARGEN,
+        });
+      const trozos = escritos.flatMap((i) =>
+        i.str.trim() && !vertical(i.transform)
           ? [
               {
                 texto: i.str,
@@ -103,7 +167,7 @@ async function abrirPdf(contenido: Buffer) {
           : [],
       );
       // Un PDF escaneado es una foto dentro de un PDF: no tiene texto.
-      if (trozos.reduce((s, t) => s + t.texto.length, 0) > 40) {
+      if (!dibujar && trozos.reduce((s, t) => s + t.texto.length, 0) > 40) {
         texto.push(...trozos);
         continue;
       }
@@ -243,7 +307,8 @@ async function reconocer(c: Canvas, pagina: number) {
     puntos: palabras.filter(
       (p) => p.confianza > 75 && /[\p{L}\d]{3}/u.test(p.texto),
     ).length,
-    trozos: palabras.map(({ texto, x, y, ancho, alto }) => ({
+    trozos: palabras.map(({ texto, x, y, ancho, alto, confianza }) => ({
+      flojo: confianza < SEGURA,
       texto,
       x: x + y * giro,
       y: y - x * giro,
